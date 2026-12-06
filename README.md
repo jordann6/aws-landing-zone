@@ -147,6 +147,16 @@ organization.
     added them again. Decrypt is now allowed only through Lambda
     (`kms:ViaService`), and `GetSecretValue` and the other data reads stay
     denied.
+11. **The destroy workflow skipped the network.** With the workload on its host
+    profile the delivery job is skipped, and the network job, which had no `if`
+    of its own, inherited that skip through `needs`. The workload went down and
+    the hub firewall stayed up. The network job now carries the same
+    `!cancelled()` guard as the workload job (#60), and the next run removed it.
+12. **Pod Identity sits outside the egress allowlist.** The firewall allows
+    `.amazonaws.com`, but EKS Pod Identity calls `eks-auth.<region>.api.aws`,
+    and the prod VPC had no endpoint for it. A lab cluster in prod started
+    Karpenter with no credentials until it added its own `eks-auth` endpoint.
+    That endpoint belongs in the workload root's list.
 
 ## Status
 
@@ -162,6 +172,7 @@ organization.
 | Incident tooling | Proven, responder destroyed; forensics runbook and finding routing retained | 2026-10-17 |
 | Standing controls (`uptime/`, `backup-verify/`, `remediation/`) | Retained; failure proofs passed, including the stale-backup alarm | 2026-10-17 |
 | Warm standby (us-west-2) | Proven, destroyed; a second hub was designed, not built | 2026-10-07 |
+| Workloads on the prod VPC (two EKS labs) | Proven, destroyed | 2026-12-06 |
 
 Closeout records for each teardown are in [docs/completion.md](docs/completion.md).
 
@@ -185,10 +196,11 @@ the earlier layers, and by CI behind reviewer gates for the infra pipeline.
 | Incident tooling | Finding to forensics runbook, isolation drill with encrypted evidence, forced alarm to RDS failover in about 35 seconds; standing uptime alarm handled notify-only with an Amazon Nova Lite summary | [incident-response](docs/incident-response.md) |
 | Standing controls | Failing uptime check alarms; empty backup bucket alarms; heartbeat producer writes to the bucket; remediation dry run, reboot, cooldown, unmonitored skip and circuit breaker, plus real CPU load raising the alarm in dry run | [standing-controls](docs/standing-controls.md) |
 | Warm standby | us-west-2 replica on a multi-region key, DNS failover, automated promotion, 8/8 checks | [warm-standby-design](docs/warm-standby-design.md) |
+| Workloads on the prod VPC | Two EKS labs ran as private clusters in the prod VPC with every image from an ECR mirror and egress only through the hub firewall. The segmentation lab saw a non-allowlisted host dropped at the firewall. A real GuardDuty runtime finding from the self-healing lab reached the forensics runbook, which quarantined both affected nodes and copied encrypted snapshots | [k8s-self-healing-platform](https://github.com/jordann6/k8s-self-healing-platform), [eks-network-segmentation](https://github.com/jordann6/eks-network-segmentation) |
 
 Not proven, stated plainly: a real
 reboot following real CPU load (only dry run so far), restore of a real backup,
-end-to-end firewall traffic, and a live listing of us-west-2 after the standby was
+and a live listing of us-west-2 after the standby was
 destroyed (Terraform's destroy and empty state are the evidence). Designed and
 not built: hybrid connectivity ([ADR-0006](docs/adr/0006-hybrid-connectivity.md)),
 external IdP federation ([access model](docs/access-model.md#external-identity-provider-production-design)),
@@ -204,6 +216,8 @@ repositories with their own history and a landing-zone mode:
 | [aws-incident-forensics](https://github.com/jordann6/aws-incident-forensics) | Containment and evidence runbook, a standing control in the security account |
 | [aws-incident-responder](https://github.com/jordann6/aws-incident-responder) | Private n8n remediation workflow in the prod account, hourly; notify-only for the standing alarms |
 | [aws-secrets-lifecycle](https://github.com/jordann6/aws-secrets-lifecycle) | The scanner deployed into the security account |
+| [k8s-self-healing-platform](https://github.com/jordann6/k8s-self-healing-platform) | EKS lab that runs in the prod VPC in its landing zone mode (`EKS_NETWORK=lz`) |
+| [eks-network-segmentation](https://github.com/jordann6/eks-network-segmentation) | EKS segmentation lab, same landing zone mode, with a row that proves the firewall |
 
 The portfolio write-up is the AWS Landing Zone case study at
 [jordandesigns.io](https://jordandesigns.io).
