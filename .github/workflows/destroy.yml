@@ -62,6 +62,9 @@ jobs:
 
   network:
     needs: workload
+    # Without its own if, a skipped delivery (WORKLOAD_PROFILE=host) propagates down the
+    # needs chain and skips this job, leaving the hub network up (run 47659428619).
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.workload.result == 'success' }}
     permissions:
       contents: read
       id-token: write
