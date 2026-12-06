@@ -29,7 +29,9 @@ jobs:
   delivery:
     # The destroy environment hands out the write role, so only main's reviewed
     # code may be dispatched into it.
-    if: github.ref == 'refs/heads/main'
+    # The host profile never builds delivery (ADR-0007), so there is nothing to
+    # destroy, and its config reads EKS and RDS outputs the host workload lacks.
+    if: github.ref == 'refs/heads/main' && vars.WORKLOAD_PROFILE != 'host'
     permissions:
       contents: read
       id-token: write
@@ -44,13 +46,14 @@ jobs:
 
   workload:
     needs: delivery
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.delivery.result == 'success' || needs.delivery.result == 'skipped') }}
     permissions:
       contents: read
       id-token: write
     uses: jordann6/platform-guardrails/.github/workflows/tf-destroy.yml@6b716834c69634d4fcd050f440ea5f2c7b52c397 # v1.9.0
     with:
       terraform_dir: workload
-      build_command: ./rotation/build.sh
+      build_command: ${{ vars.WORKLOAD_PROFILE == 'host' && './rotation/build.sh && ./profile.sh host' || './rotation/build.sh && ./profile.sh reference' }}
       environment: destroy
       aws_role_arn: arn:aws:iam::692859913278:role/gha-apply
       aws_region: us-east-1

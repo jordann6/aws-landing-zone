@@ -16,7 +16,9 @@ resource "aws_ecr_repository" "app" {
 
   encryption_configuration {
     encryption_type = "KMS"
-    kms_key         = aws_kms_key.data[0].arn
+    # The data-tier CMK exists only with enable_rds. Without it (the host
+    # profile, ADR-0007) the repository uses the AWS managed ECR key.
+    kms_key = var.enable_rds ? aws_kms_key.data[0].arn : null
   }
 
   tags = { Name = "app" }
