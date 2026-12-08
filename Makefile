@@ -33,6 +33,18 @@ fmt: ## Terraform format check, all roots
 	terraform -chdir=$(TF_BKV) fmt -check -recursive
 	terraform -chdir=$(TF_REM) fmt -check -recursive
 
+# Same SHA as guardrails_ref on the static tf-ci jobs in guardrails.yml.
+GUARDRAILS_REF ?= 9061506066bee3e831bd4204909171e2d78c6243
+
+.PHONY: policy
+policy: ## Org policy gate: Rego unit tests, real accounts/ clean, mutation proofs
+	@if [ ! -d .guardrails-src ]; then \
+		git clone --quiet https://github.com/jordann6/platform-guardrails.git .guardrails-src; \
+	fi
+	@git -C .guardrails-src fetch --quiet origin $(GUARDRAILS_REF)
+	@git -C .guardrails-src -c advice.detachedHead=false checkout --quiet $(GUARDRAILS_REF)
+	scripts/policy-selftest.sh .guardrails-src/policy
+
 .PHONY: test-standing
 test-standing: ## Behavior tests for the standing roots' Lambdas (credential-free)
 	python3 -m pytest $(TF_UP)/tests $(TF_BKV)/tests $(TF_REM)/tests -q
