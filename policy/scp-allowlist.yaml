@@ -1,0 +1,10 @@
+# SCP-2 (platform-guardrails) denies an unconditional Deny of Action "*" on
+# Resource "*", because attached anywhere ordinary it locks out every principal,
+# the break-glass role included. The Suspended OU's deny-all is the one place
+# that is the point: moving an account into that OU is the freeze. It is listed
+# here by Sid, so a new unconditional deny anywhere else still fails the gate.
+#
+# tf-ci loads this directory as conftest --data for the SCP step only.
+scp_allowlist:
+  unconditional_deny_sids:
+    - DenyEverythingInSuspendedAccounts

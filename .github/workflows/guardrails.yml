@@ -40,6 +40,11 @@ jobs:
     with:
       guardrails_ref: 9061506066bee3e831bd4204909171e2d78c6243
       terraform_dir: accounts
+      # The SCP bodies are loaded with file(), so the HCL policy never sees them.
+      # This runs SCP-1/SCP-2 (and this repo's SCP-3) over the JSON documents.
+      # The region-lockdown, IMDSv2, EBS and EC2-baseline .tftpl templates need
+      # Terraform values to render and are not checked here.
+      scp_policy_glob: accounts/policies/*.json
 
   # The bootstrap/ root: CI OIDC roles and the dedicated state backend (ADR-0003).
   static_bootstrap:
