@@ -58,6 +58,18 @@ Attaching per OU was the rejected option, because an OU added later would
 start without the control. Placement and reasoning for every SCP are in
 [cis-mapping](docs/cis-mapping.md#where-each-scp-is-attached-and-why).
 
+**SCPs checked at pull-request time as well as at the API.** An SCP enforces
+only after its change has merged and applied, and Terraform plans most of the
+ways to break one. A sixth SCP on the root plans cleanly and fails at apply, and
+an attachment moved from the root to an OU reads as "attached" in review. OPA
+reads the organization on every pull request. The generic rules (at most five
+SCPs per target, no unattached SCP, Deny-only statements, no unconditional deny
+outside the Suspended OU) live in platform-guardrails v1.12.0 for any org repo,
+and this org's rules (the account map, the four root SCPs, the region
+exemptions, the CloudTrail tamper statement) live in `policy/`. Relying on
+review was the rejected option, because review is what missed finding 7.
+[ADR-0008](docs/adr/0008-org-policy-gate.md).
+
 **WAF at the edge, Network Firewall for egress.** Ingress is HTTP, so it is
 inspected at layer 7 by a WAF web ACL on the load balancer, with AWS's IP
 reputation list first, a per-IP rate limit, then the Common and known-bad-input
@@ -158,6 +170,7 @@ organization.
 | Root SCPs, Suspended and Deployments OUs, account map | Retained; denials proven | 2026-11-20 |
 | Org-wide AWS Config (StackSet recorders, aggregator) | Retained | 2026-11-20 |
 | Drift detection (`accounts/`) | Live, daily; proven by a hand-edited tag | 2026-10-26 |
+| Org policy gate (OPA over `accounts/` and its SCP JSON) | Live on every pull request; seven mutation proofs pass in CI | 2026-12-08 |
 | Compute baseline | Proven, destroyed; guardrails stay live on the Sandbox and Workloads OUs | 2026-10-06 |
 | Incident tooling | Proven, responder destroyed; forensics runbook and finding routing retained | 2026-10-17 |
 | Standing controls (`uptime/`, `backup-verify/`, `remediation/`) | Retained; failure proofs passed, including the stale-backup alarm | 2026-10-17 |
@@ -456,7 +469,12 @@ objects.
 CI runs the shared [platform-guardrails](https://github.com/jordann6/platform-guardrails)
 static gates (gitleaks, fmt/validate, tflint, Checkov, Trivy, conftest OPA) on
 every root except `standby/`, and a `python_tests` job runs the standing-control unit
-tests. OPA checks required tags and CostCenter. A repo-local Infracost workflow gates
+tests. OPA checks required tags and CostCenter on every root. On `accounts/` it
+also checks the organization itself (SCPs per target, the root SCPs, the region
+exemptions, the account map) and the SCP JSON in `accounts/policies/`, and a
+`policy_selftest` job breaks copies of the real `accounts/` seven ways and
+requires the exact rule that catches each. Run it locally with `make policy`;
+see [ADR-0008](docs/adr/0008-org-policy-gate.md). A repo-local Infracost workflow gates
 network, workload, delivery and observability changes at a $50/month increase, with an explicit
 `cost-approved` PR label override. It runs before the PR report, rejects missing
 cost estimates, and stores each root's report separately. Hosted Infracost
@@ -508,6 +526,7 @@ own trust.
 - [Data tier](docs/data-tier.md): segmentation, backup policy and availability design; proof limits are explicit.
 - [State backend decision](docs/adr/0003-dedicated-state-backend.md): dedicated, KMS-encrypted backend instead of the shared bucket.
 - [Gated infra pipeline](docs/adr/0004-gated-infra-pipeline.md): split plan and apply identities across accounts, reviewed-plan replay, second-plan check, the live proof and the two defects it caught, plus the addendum moving the governance roots behind the gate.
+- [Org policy gate](docs/adr/0008-org-policy-gate.md): OPA over the accounts root and the SCP JSON on every pull request, the shared and org-specific rules, and the mutation proofs.
 - [Hybrid connectivity](docs/adr/0006-hybrid-connectivity.md): Direct Connect with VPN failover on the Transit Gateway, path preference, inspection and cost, designed and not built.
 - [Architecture decision](docs/accelerator-vs-bespoke.md): bespoke Terraform versus Control Tower and Landing Zone Accelerator.
 - [Overview diagram source](docs/overview.py) and [full diagram source](docs/diagram.py): official AWS icons via the mingrammer `diagrams` library. Regenerate with `python3 docs/diagram.py` after installing `diagrams` and Graphviz.
