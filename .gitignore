@@ -46,3 +46,6 @@ workload/build/
 uptime/*.zip
 backup-verify/*.zip
 remediation/*.zip
+
+# Shared policy checkout for make policy (pinned guardrails_ref)
+.guardrails-src/

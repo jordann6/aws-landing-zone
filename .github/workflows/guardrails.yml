@@ -127,6 +127,33 @@ jobs:
       guardrails_ref: 9061506066bee3e831bd4204909171e2d78c6243
       terraform_dir: remediation
 
+  # The org policy gate proven against the real accounts/ root: Rego unit tests,
+  # the real HCL and SCP JSON clean, and mutation proofs that each break one
+  # thing a PR could break (drop a root SCP, add a sixth, drop sts:* from the
+  # region exemptions, vend into Suspended, drop the CloudTrail tamper guard)
+  # and require the exact rule IDs that catch it. Same shared policy SHA as the
+  # static jobs above.
+  policy_selftest:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: jordann6/platform-guardrails
+          ref: 9061506066bee3e831bd4204909171e2d78c6243 # v1.12.0
+          path: .guardrails-src
+          persist-credentials: false
+      - name: Install conftest
+        run: |
+          VERSION=0.56.0
+          curl -sSL "https://github.com/open-policy-agent/conftest/releases/download/v${VERSION}/conftest_${VERSION}_Linux_x86_64.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin conftest
+      - run: scripts/policy-selftest.sh .guardrails-src/policy
+
   # Behavior tests for the three standing roots' Lambdas and the workload's rotation
   # package. Credential-free: AWS clients are stubbed, DynamoDB is an in-memory fake,
   # and PostgreSQL is stubbed behind the real psycopg2 (pinned like the package).
