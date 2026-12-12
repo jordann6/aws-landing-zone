@@ -58,3 +58,143 @@ resource "aws_securityhub_organization_configuration" "this" {
     aws_securityhub_account.security,
   ]
 }
+
+# --- S1: the rest of the detection stack, all administered from security -----
+#
+# Each service is delegated to the security account with org auto-enable, so a
+# new member account is covered on creation. Every one has a switch because they
+# bill by volume and the org budget is already tight (docs/finops.md). The
+# accounts/ SCP (deny-disable-detective, S0a) makes them impossible to remove
+# from a member, the same as Config.
+
+variable "enable_macie" {
+  type    = bool
+  default = true
+}
+
+variable "enable_detective" {
+  type    = bool
+  default = true
+}
+
+variable "enable_inspector" {
+  type    = bool
+  default = true
+}
+
+variable "enable_guardduty_plans" {
+  description = "GuardDuty protection plans beyond the foundational CloudTrail/DNS/flow log analysis"
+  type        = bool
+  default     = true
+}
+
+# Access Analyzer: an organization analyzer in security finds resources shared
+# outside the org. DenyDisablingAccessAnalyzer already existed with no analyzer
+# behind it.
+resource "aws_organizations_delegated_administrator" "access_analyzer" {
+  account_id        = local.security_account_id
+  service_principal = "access-analyzer.amazonaws.com"
+}
+
+resource "aws_accessanalyzer_analyzer" "org" {
+  provider      = aws.security
+  analyzer_name = "lz-org-external-access"
+  type          = "ORGANIZATION"
+  depends_on    = [aws_organizations_delegated_administrator.access_analyzer]
+}
+
+# Security Hub: add the two standards the zone is graded against today. CIS 1.4.0
+# stays until 3.0 scores are visible, then it is retired in its own change so the
+# score never drops to nothing in between.
+resource "aws_securityhub_standards_subscription" "cis_300" {
+  count         = var.enable_securityhub ? 1 : 0
+  provider      = aws.security
+  standards_arn = "arn:aws:securityhub:${var.region}::standards/cis-aws-foundations-benchmark/v/3.0.0"
+  depends_on    = [aws_securityhub_account.security]
+}
+
+resource "aws_securityhub_standards_subscription" "fsbp" {
+  count         = var.enable_securityhub ? 1 : 0
+  provider      = aws.security
+  standards_arn = "arn:aws:securityhub:${var.region}::standards/aws-foundational-security-best-practices/v/1.0.0"
+  depends_on    = [aws_securityhub_account.security]
+}
+
+# GuardDuty protection plans. Runtime monitoring agents are left to the EKS and
+# EC2 layers that need them; the plans here are agentless.
+locals {
+  guardduty_features = var.enable_guardduty_plans ? [
+    "S3_DATA_EVENTS",
+    "EKS_AUDIT_LOGS",
+    "EBS_MALWARE_PROTECTION",
+    "RDS_LOGIN_EVENTS",
+    "LAMBDA_NETWORK_LOGS",
+  ] : []
+}
+
+resource "aws_guardduty_organization_configuration_feature" "plans" {
+  for_each    = toset(local.guardduty_features)
+  provider    = aws.security
+  detector_id = aws_guardduty_detector.security.id
+  name        = each.value
+  auto_enable = "ALL"
+  depends_on  = [aws_guardduty_organization_configuration.this]
+}
+
+# Macie
+resource "aws_macie2_organization_admin_account" "this" {
+  count            = var.enable_macie ? 1 : 0
+  admin_account_id = local.security_account_id
+}
+
+resource "aws_macie2_account" "security" {
+  count      = var.enable_macie ? 1 : 0
+  provider   = aws.security
+  depends_on = [aws_macie2_organization_admin_account.this]
+}
+
+resource "aws_macie2_organization_configuration" "this" {
+  count       = var.enable_macie ? 1 : 0
+  provider    = aws.security
+  auto_enable = true
+  depends_on  = [aws_macie2_account.security]
+}
+
+# Detective
+resource "aws_detective_organization_admin_account" "this" {
+  count      = var.enable_detective ? 1 : 0
+  account_id = local.security_account_id
+}
+
+resource "aws_detective_graph" "security" {
+  count      = var.enable_detective ? 1 : 0
+  provider   = aws.security
+  depends_on = [aws_detective_organization_admin_account.this]
+}
+
+resource "aws_detective_organization_configuration" "this" {
+  count       = var.enable_detective ? 1 : 0
+  provider    = aws.security
+  auto_enable = true
+  graph_arn   = aws_detective_graph.security[0].graph_arn
+}
+
+# Inspector. workload/ecr.tf still enables ECR and EC2 scanning in prod directly;
+# remove that enabler in a later workload change, after this applies, so prod is
+# never uncovered in between.
+resource "aws_inspector2_delegated_admin_account" "this" {
+  count      = var.enable_inspector ? 1 : 0
+  account_id = local.security_account_id
+}
+
+resource "aws_inspector2_organization_configuration" "this" {
+  count    = var.enable_inspector ? 1 : 0
+  provider = aws.security
+  auto_enable {
+    ec2         = true
+    ecr         = true
+    lambda      = true
+    lambda_code = false
+  }
+  depends_on = [aws_inspector2_delegated_admin_account.this]
+}
