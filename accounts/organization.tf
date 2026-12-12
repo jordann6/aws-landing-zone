@@ -16,6 +16,12 @@ resource "aws_organizations_organization" "org" {
     # keeps that setting from reading as drift.
     "fms.amazonaws.com",
     "member.org.stacksets.cloudformation.amazonaws.com",
+    # F2b: Compute Optimizer and Cost Optimization Hub, both delegated to the
+    # finops account (finops/optimization.tf). Enabling trusted access here,
+    # before the finops root opts the org in, keeps the opt-in from showing up
+    # as drift in this list.
+    "compute-optimizer.amazonaws.com",
+    "cost-optimization-hub.bcm.amazonaws.com",
   ]
 
   enabled_policy_types = [

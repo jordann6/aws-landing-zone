@@ -26,10 +26,16 @@ failures=0
 
 # "deny ID warn ID ..." for a conftest JSON report. Unprefixed messages show as
 # NO-ID so they cannot hide.
+#
+# One warning is expected and dropped by name: ORG-5 on
+# aws_organizations_policy.sandbox_over_budget, which is unattached on purpose
+# because the Sandbox budget action owns its attachment (ADR-0009). Any other
+# unattached SCP still reports ORG-5.
 ids() {
 	jq -r '
 		def id: ([capture("^\\[(?<id>[A-Z]+-[0-9]+)\\]").id][0] // "NO-ID");
-		[.[] | ((.failures // [])[] | "deny " + (.msg | id)), ((.warnings // [])[] | "warn " + (.msg | id))]
+		def expected: test("^\\[ORG-5\\] .*aws_organizations_policy\\.sandbox_over_budget ");
+		[.[] | ((.failures // [])[] | "deny " + (.msg | id)), ((.warnings // [])[] | select(.msg | expected | not) | "warn " + (.msg | id))]
 		| unique | join(" ")
 	'
 }
@@ -135,6 +141,22 @@ jq '.Statement |= map(select(.Sid != "DenyCloudTrailTampering"))' accounts/polic
 scp "dropping DenyCloudTrailTampering" "deny SCP-3" "$d/policies" --data policy
 
 scp "the Suspended OU freeze without the allowlist" "deny SCP-2" accounts/policies
+
+d="$(mutate over-budget-terminate)"
+jq '.Statement[0].Action += ["ec2:TerminateInstances"]' accounts/policies/sandbox-over-budget.json >"$d/policies/sandbox-over-budget.json"
+scp "the over-budget SCP denying teardown" "deny SCP-4" "$d/policies" --data policy
+
+d="$(mutate over-budget-no-break-glass)"
+jq '.Statement[0] |= del(.Condition)' accounts/policies/sandbox-over-budget.json >"$d/policies/sandbox-over-budget.json"
+scp "the over-budget SCP without a break-glass exemption" "deny SCP-4" "$d/policies" --data policy
+
+d="$(mutate tag-policy-dataclassification)"
+jq '.tags.DataClassification = {"tag_key": {"@@assign": "DataClassification"}}' accounts/policies/tag-policy.json >"$d/policies/tag-policy.json"
+scp "a key outside the tag dictionary" "deny TAGPOL-1" "$d/policies" --data policy
+
+d="$(mutate tag-policy-unenforced-project)"
+jq '.tags.Project |= del(.enforced_for)' accounts/policies/tag-policy.json >"$d/policies/tag-policy.json"
+scp "Project no longer enforced" "deny TAGPOL-1" "$d/policies" --data policy
 
 if [[ "$failures" -gt 0 ]]; then
 	echo "$failures policy self-test check(s) failed"

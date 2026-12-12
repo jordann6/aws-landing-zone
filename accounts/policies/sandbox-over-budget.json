@@ -1,0 +1,65 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyOverBudgetNewSpend",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:RunInstances",
+        "ec2:StartInstances",
+        "ec2:CreateNatGateway",
+        "ec2:AllocateAddress",
+        "ec2:CreateVpcEndpoint",
+        "ec2:CreateTransitGateway",
+        "ec2:CreateClientVpnEndpoint",
+        "ec2:CreateVpnConnection",
+        "ec2:PurchaseReservedInstancesOffering",
+        "ec2:PurchaseHostReservation",
+        "ec2:AllocateHosts",
+        "autoscaling:CreateAutoScalingGroup",
+        "autoscaling:UpdateAutoScalingGroup",
+        "autoscaling:SetDesiredCapacity",
+        "eks:CreateCluster",
+        "eks:CreateNodegroup",
+        "eks:UpdateNodegroupConfig",
+        "ecs:CreateService",
+        "ecs:RunTask",
+        "rds:CreateDBInstance",
+        "rds:CreateDBCluster",
+        "rds:StartDBInstance",
+        "rds:StartDBCluster",
+        "rds:PurchaseReservedDBInstancesOffering",
+        "elasticloadbalancing:CreateLoadBalancer",
+        "elasticache:CreateCacheCluster",
+        "elasticache:CreateReplicationGroup",
+        "elasticache:CreateServerlessCache",
+        "es:CreateDomain",
+        "redshift:CreateCluster",
+        "redshift-serverless:CreateWorkgroup",
+        "sagemaker:CreateNotebookInstance",
+        "sagemaker:CreateEndpoint",
+        "sagemaker:CreateTrainingJob",
+        "sagemaker:CreateDomain",
+        "elasticmapreduce:RunJobFlow",
+        "kafka:CreateCluster",
+        "kafka:CreateClusterV2",
+        "network-firewall:CreateFirewall",
+        "bedrock:CreateProvisionedModelThroughput",
+        "savingsplans:CreateSavingsPlan",
+        "fsx:CreateFileSystem",
+        "workspaces:CreateWorkspaces",
+        "lightsail:CreateInstances",
+        "globalaccelerator:CreateAccelerator"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnNotLike": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_break-glass_*",
+            "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_break-glass_*"
+          ]
+        }
+      }
+    }
+  ]
+}

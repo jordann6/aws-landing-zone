@@ -57,6 +57,16 @@ variable "workloads_allowed_images_state" {
   }
 }
 
+variable "sandbox_instance_types" {
+  description = "EC2 instance types the sandbox accounts may launch or start (ec2:InstanceType patterns). Anything else is denied by SandboxInstanceTypeAllowlist in require-imdsv2. StartInstances is covered too, so resizing a stopped instance does not get around it."
+  type        = list(string)
+  default = [
+    "t3.nano", "t3.micro", "t3.small", "t3.medium",
+    "t3a.nano", "t3a.micro", "t3a.small", "t3a.medium",
+    "t4g.nano", "t4g.micro", "t4g.small", "t4g.medium",
+  ]
+}
+
 variable "standby_region" {
   description = "DR region opened for the prod account only (Phase D warm standby). Empty keeps the lockdown at allowed_regions everywhere"
   type        = string

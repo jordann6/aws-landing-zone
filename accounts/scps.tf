@@ -170,3 +170,20 @@ resource "aws_organizations_policy_attachment" "deployments_region_lockdown" {
   policy_id = aws_organizations_policy.region_lockdown.id
   target_id = aws_organizations_organizational_unit.deployments.id
 }
+
+# --- Sandbox over-budget SCP (F2b, ADR-0009) ---
+# Deliberately unattached here. The Sandbox budget action in finops/budgets.tf
+# attaches it to the sandbox account when actual spend reaches 100% of the
+# Sandbox budget, and detaches it when the action is reversed. Terraform owning
+# an attachment as well would fight the budget action, so the policy is staged
+# and the attachment belongs to AWS Budgets (ORG-5 warns about this on purpose).
+#
+# It denies starting new spend only. Stop, terminate and delete stay allowed, so
+# the fix for an over-budget sandbox (tear the thing down) is never blocked.
+# The Identity Center break-glass persona is exempt, same as the compute SCPs.
+resource "aws_organizations_policy" "sandbox_over_budget" {
+  name        = "sandbox-over-budget"
+  description = "Attached by the Sandbox budget action at 100% actual: deny new spend, allow teardown"
+  type        = "SERVICE_CONTROL_POLICY"
+  content     = file("${path.module}/policies/sandbox-over-budget.json")
+}
