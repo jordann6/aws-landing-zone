@@ -1,6 +1,6 @@
 # ADR-0009: FinOps in its own account and its own root
 
-- **Status:** accepted (CUR and query layer); budget action section added with F2b
+- **Status:** accepted (CUR and query layer, F2a; allocation, budgets and budget action, F2b)
 - **Date:** 2026-12-12
 
 ## Context
@@ -73,3 +73,86 @@ already trusted with the data. So:
   the 6.x changes before the rest migrate.
 - The finops account counts against the org quota, which is 20, so this costs no
   headroom that matters.
+
+## F2b: allocation, budgets and the Sandbox budget action
+
+### Tag dictionary
+
+The tag policy now defines exactly the five keys every provider `default_tags`
+block sets (CostCenter, Project, Owner, Environment, ManagedBy). Project is the
+workload tag. DataClassification is dropped, because no resource set it and no
+control read it. CostCenter and Project are enforced on EC2 instances and
+volumes, S3 buckets, EKS clusters, load balancers, target groups and Lambda
+functions. RDS is not on the list because tag policies have no enforcement mode
+for `rds:db` or `rds:cluster`.
+
+Enforcement rejects the wrong capitalization of an enforced key. It does not
+reject a resource created without the key. Missing keys are caught at PR time
+by the platform-guardrails TAG rules and attributed after the fact by the
+cost category's account fallback. TAGPOL-1 keeps the policy and the dictionary
+equal.
+
+### Cost visibility
+
+- The five dictionary keys are active cost allocation tags.
+- The `cost-center` cost category assigns spend by the resource's CostCenter tag
+  first, then by the account's cost center from the vending map, then to
+  `unallocated`. It uses explicit per-value rules rather than an inherited-value
+  rule, because the docs do not say whether untagged cost falls through an
+  inherited rule. With explicit rules the order is defined, and a mistyped tag
+  value lands on the account's cost center instead of creating a new one.
+
+### Budgets
+
+- One budget per vended member account, built from the accounts/ output, so a
+  new account is budgeted with no finops change.
+- One budget per cost center, filtered on the cost category.
+- A $1 budget on `unallocated`, which should never fire.
+- `org-monthly-cost` and the service anomaly monitor stay in `terraform/budgets.tf`.
+
+### The Sandbox budget action
+
+At 100% of actual Sandbox spend, AWS Budgets attaches `sandbox-over-budget` to
+the sandbox account with automatic approval. The SCP denies new spend (launches,
+starts, NAT gateways, clusters, databases, endpoints and similar) and leaves
+stop, terminate and delete allowed, so the remedy is never blocked. The
+Identity Center break-glass persona is exempt. SCP-4 fails CI if an edit drops
+either property.
+
+- **Sandbox only.** It is the one account where blocking new resources at the
+  limit is always correct. The same action on prod would be an outage, so prod
+  gets an alert and a human.
+- **The account is the target, not the OU.** The Sandbox OU carries 4 of its 5
+  SCPs. ORG-4 cannot see an attachment that Budgets makes at runtime, so
+  targeting the OU would spend the last slot invisibly, and a later fifth SCP on
+  the OU would make the action fail exactly when it fires. The account carries
+  only FullAWSAccess.
+- **The execution role** (`lz-budget-sandbox-action`) trusts `budgets.amazonaws.com`
+  with SourceAccount and SourceArn conditions. Its only permissions are
+  `organizations:AttachPolicy` and `DetachPolicy` on that one SCP and that one
+  account.
+- **Terraform does not own the attachment.** An attachment resource would fight
+  the budget action, so the SCP is staged unattached, and the policy self-test
+  expects that one ORG-5 warning by name.
+
+The instance-type allowlist for Sandbox is a statement in `require-imdsv2`
+pinned to the sandbox account, so it takes no SCP slot. `StartInstances` is
+covered as well as `RunInstances`, so resizing a stopped instance does not
+get around it.
+
+### Optimization
+
+Compute Optimizer and Cost Optimization Hub are opted in org-wide from
+management, with finops as the delegated administrator for both. Trusted
+access is enabled in `accounts/organization.tf` first so the opt-in does not
+read as drift there.
+
+### Not done, on purpose
+
+- **No Savings Plans or Reserved Instances.** Nothing here runs steady state.
+  Every billable layer is deploy, demo, destroy, so a commitment would be paid
+  for idle hours.
+- **COST09 and COST10.** Supply is matched to demand by teardown rather than
+  scaling policies, which covers COST09 for this estate. COST10 (evaluating new
+  services) is the Compute Optimizer and Cost Optimization Hub feed above,
+  reviewed when a layer is redeployed.
