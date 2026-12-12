@@ -26,6 +26,8 @@ resource "aws_organizations_organization" "org" {
     "macie.amazonaws.com",
     "detective.amazonaws.com",
     "inspector2.amazonaws.com",
+    # GuardDuty EBS malware protection needs its own trusted access.
+    "malware-protection.guardduty.amazonaws.com",
   ]
 
   enabled_policy_types = [

@@ -93,6 +93,31 @@ data "aws_iam_policy_document" "plan_no_data" {
   }
 }
 
+# ReadOnlyAccess misses the org-configuration reads of the detection services
+# (S1): a refresh of these resources fails without them. Configuration only.
+data "aws_iam_policy_document" "plan_detection_read" {
+  # checkov:skip=CKV_AWS_356:Read-only configuration describes; these actions do not support resource-level scoping.
+  statement {
+    sid = "ReadDetectionOrgConfiguration"
+    actions = [
+      "detective:DescribeOrganizationConfiguration", "detective:ListOrganizationAdminAccount",
+      "inspector2:DescribeOrganizationConfiguration", "inspector2:ListDelegatedAdminAccounts",
+      "inspector2:BatchGetAccountStatus",
+      "macie2:DescribeOrganizationConfiguration", "macie2:ListOrganizationAdminAccounts",
+      "macie2:GetMacieSession", "macie2:GetAdministratorAccount",
+      "guardduty:DescribeOrganizationConfiguration", "guardduty:ListOrganizationAdminAccounts",
+      "access-analyzer:ListAnalyzers", "access-analyzer:GetAnalyzer",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "plan_detection_read" {
+  name   = "read-detection-org-configuration"
+  role   = aws_iam_role.plan.id
+  policy = data.aws_iam_policy_document.plan_detection_read.json
+}
+
 # ReadOnlyAccess grants no kms:Decrypt, which a function using a customer key
 # needs for its environment to be read. Granted only through Lambda.
 data "aws_iam_policy_document" "plan_lambda_env" {
