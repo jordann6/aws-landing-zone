@@ -45,6 +45,9 @@ resource "aws_ce_cost_category" "cost_center" {
   dynamic "rule" {
     for_each = local.cost_centers
     content {
+      # AWS returns REGULAR for every non-inherited rule; unset, it plans a
+      # perpetual diff (caught by the F2b second plan).
+      type  = "REGULAR"
       value = rule.value
       rule {
         tags {
@@ -59,6 +62,9 @@ resource "aws_ce_cost_category" "cost_center" {
   dynamic "rule" {
     for_each = local.cost_centers
     content {
+      # AWS returns REGULAR for every non-inherited rule; unset, it plans a
+      # perpetual diff (caught by the F2b second plan).
+      type  = "REGULAR"
       value = rule.value
       rule {
         dimension {
