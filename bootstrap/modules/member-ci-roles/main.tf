@@ -96,6 +96,7 @@ data "aws_iam_policy_document" "plan_no_data" {
 # ReadOnlyAccess misses the org-configuration reads of the detection services
 # (S1): a refresh of these resources fails without them. Configuration only.
 data "aws_iam_policy_document" "plan_detection_read" {
+  # checkov:skip=CKV_AWS_356:Read-only configuration describes; these actions do not support resource-level scoping.
   statement {
     sid = "ReadDetectionOrgConfiguration"
     actions = [
