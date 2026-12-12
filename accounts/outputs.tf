@@ -92,6 +92,11 @@ output "finops_account_id" {
   value       = aws_organizations_account.this["finops"].id
 }
 
+output "forensics_account_id" {
+  description = "Evidence custody and analysis account in the Security OU (ADR-0011)"
+  value       = aws_organizations_account.this["forensics"].id
+}
+
 output "cicd_account_id" {
   description = "Dedicated CI/CD account in the Deployments OU; null unless deployments_account_enabled"
   value       = try(aws_organizations_account.this["cicd"].id, null)
