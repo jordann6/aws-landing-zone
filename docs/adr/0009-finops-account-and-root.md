@@ -147,6 +147,18 @@ management, with finops as the delegated administrator for both. Trusted
 access is enabled in `accounts/organization.tf` first so the opt-in does not
 read as drift there.
 
+### Dashboard deploy identity (F3)
+
+The cost dashboard's landing zone mode lives in its own repository and deploys
+into finops through its own pipeline, so this root only provides the
+identity. `finops/dashboard.tf` creates a state bucket, the account's GitHub
+OIDC provider, and one deploy role trusted only by the repository's `finops`
+environment (which accepts `main` only). The role can create IAM roles only
+under the `lz-cost-dashboard-` prefix and only with a permissions boundary
+attached. The boundary holds the runtime services the Lambdas use and no `iam:*`
+or `organizations:*`, so the pipeline cannot mint an identity more powerful than
+the dashboard itself. It may attach only the basic Lambda logging policy.
+
 ### Not done, on purpose
 
 - **No Savings Plans or Reserved Instances.** Nothing here runs steady state.
