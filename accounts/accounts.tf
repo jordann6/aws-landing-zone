@@ -39,6 +39,11 @@ locals {
     # Delegated administrator for the org's detective services (Security Hub,
     # GuardDuty, IAM Access Analyzer), kept apart from the management account.
     security = { ou = aws_organizations_organizational_unit.security.id, gated = false, enabled = true, env = "platform", cc = "cc-0001" }
+    # Evidence custody and analysis (ADR-0011). Security detects; forensics holds
+    # the encrypted snapshot copies and runs analysis. Kept in the Security OU so
+    # the same guardrails apply, and apart from security so a detection-plane
+    # compromise cannot reach the evidence.
+    forensics = { ou = aws_organizations_organizational_unit.security.id, gated = false, enabled = true, env = "platform", cc = "cc-0001" }
     # Transit Gateway, inspection VPC, Network Firewall, endpoints.
     network = { ou = aws_organizations_organizational_unit.infrastructure.id, gated = true, enabled = true, env = "platform", cc = "cc-0001" }
     # Private DNS resolver, CloudWatch OAM monitoring account, standing controls.
