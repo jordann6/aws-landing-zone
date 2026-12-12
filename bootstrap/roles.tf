@@ -140,6 +140,9 @@ data "aws_iam_policy_document" "plan_permissions" {
       "cloudformation:Describe*", "cloudformation:List*", "cloudformation:GetTemplate*",
       "config:Describe*", "config:Get*", "config:List*",
       "fms:GetAdminAccount", "fms:ListAdminAccountsForOrganization", "fms:ListTagsForResource",
+      # finops/ root: the CUR 2.0 export is created in management (ADR-0009).
+      "bcm-data-exports:GetExport", "bcm-data-exports:ListExports", "bcm-data-exports:ListTables",
+      "bcm-data-exports:GetTable", "bcm-data-exports:ListTagsForResource",
     ]
     resources = ["*"]
   }
@@ -306,6 +309,20 @@ data "aws_iam_policy_document" "apply_permissions" {
       "iam:ListInstanceProfilesForRole", "iam:TagRole", "iam:UntagRole",
     ]
     resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/lz-config-recorder"]
+  }
+  # finops/ root (ADR-0009): the CUR 2.0 export lives in management and delivers
+  # to a bucket in the finops account. Scoped to the CUR table and to exports;
+  # cur:PutReportDefinition is the documented companion action for CUR exports
+  # and supports no resource-level scoping.
+  statement {
+    sid       = "ManageCurExports"
+    actions   = ["bcm-data-exports:*"]
+    resources = ["arn:aws:bcm-data-exports:*:${data.aws_caller_identity.current.account_id}:table/COST_AND_USAGE_REPORT", "arn:aws:bcm-data-exports:*:${data.aws_caller_identity.current.account_id}:export/*", "arn:aws:billing::${data.aws_caller_identity.current.account_id}:billingview/*"]
+  }
+  statement {
+    sid       = "ListCurExports"
+    actions   = ["bcm-data-exports:ListExports", "bcm-data-exports:ListTables", "cur:PutReportDefinition"]
+    resources = ["*"]
   }
   statement {
     sid       = "PassConfigRoleToConfig"

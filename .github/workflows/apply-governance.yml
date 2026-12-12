@@ -27,6 +27,7 @@ on:
     paths:
       - accounts/**
       - terraform/**
+      - finops/**
   workflow_dispatch:
 
 # Governance changes never interleave with each other. They use their own group,
@@ -73,9 +74,27 @@ jobs:
     secrets:
       TF_VARS: ${{ secrets.GOVERNANCE_TFVARS }}
 
+  # finops/ (ADR-0009): the CUR export in management and the finops account's
+  # bucket and query layer. Reads finops_account_id from accounts/ state, so it
+  # runs after the accounts apply. No tfvars: every input has a default.
+  finops:
+    needs: governance
+    permissions:
+      contents: read
+      id-token: write
+    uses: jordann6/platform-guardrails/.github/workflows/tf-apply.yml@03d67c120c0c6cc3a98c51d983c0a17bd5946e6e # v1.11.0
+    with:
+      terraform_dir: finops
+      environment: org-apply
+      plan_role_arn: arn:aws:iam::692859913278:role/gha-plan
+      apply_role_arn: arn:aws:iam::692859913278:role/gha-apply
+      aws_region: us-east-1
+      skip_apply_when_unchanged: true
+      guardrails_ref: 03d67c120c0c6cc3a98c51d983c0a17bd5946e6e
+
   # ---- Second plan: must be empty ----------------------------------------------
   replan_accounts:
-    needs: governance
+    needs: finops
     permissions:
       contents: read
       id-token: write
@@ -90,7 +109,7 @@ jobs:
       TF_VARS: ${{ secrets.ACCOUNTS_TFVARS }}
 
   replan_governance:
-    needs: governance
+    needs: finops
     permissions:
       contents: read
       id-token: write
@@ -104,17 +123,31 @@ jobs:
     secrets:
       TF_VARS: ${{ secrets.GOVERNANCE_TFVARS }}
 
+  replan_finops:
+    needs: finops
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@03d67c120c0c6cc3a98c51d983c0a17bd5946e6e # v1.11.0
+    with:
+      terraform_dir: finops
+      aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
+      aws_region: us-east-1
+      guardrails_ref: 03d67c120c0c6cc3a98c51d983c0a17bd5946e6e
+
   no_drift:
     name: Second plan is empty
-    needs: [replan_accounts, replan_governance]
+    needs: [replan_accounts, replan_governance, replan_finops]
     runs-on: ubuntu-latest
     steps:
       - env:
           ACCOUNTS: ${{ needs.replan_accounts.outputs.has_changes }}
           GOVERNANCE: ${{ needs.replan_governance.outputs.has_changes }}
+          FINOPS: ${{ needs.replan_finops.outputs.has_changes }}
         run: |
           status=0
-          for pair in "accounts=$ACCOUNTS" "terraform=$GOVERNANCE"; do
+          for pair in "accounts=$ACCOUNTS" "terraform=$GOVERNANCE" "finops=$FINOPS"; do
             root=${pair%%=*}; changes=${pair#*=}
             echo "$root: has_changes=$changes" >> "$GITHUB_STEP_SUMMARY"
             if [ "$changes" != "false" ]; then
