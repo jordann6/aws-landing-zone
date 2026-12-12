@@ -31,3 +31,16 @@ output "cost_category" {
 output "sandbox_budget_action_id" {
   value = aws_budgets_budget_action.sandbox_over_budget.action_id
 }
+
+output "dashboard_deploy_role_arn" {
+  description = "Role the dashboard repo's finops environment assumes (set as AWS_ROLE_ARN there)"
+  value       = aws_iam_role.dashboard_deploy.arn
+}
+
+output "dashboard_state_bucket" {
+  value = aws_s3_bucket.dashboard_state.id
+}
+
+output "dashboard_runtime_boundary_arn" {
+  value = aws_iam_policy.dashboard_runtime_boundary.arn
+}
