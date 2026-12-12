@@ -127,6 +127,14 @@ jobs:
       guardrails_ref: 9061506066bee3e831bd4204909171e2d78c6243
       terraform_dir: remediation
 
+  # The finops/ root: CUR 2.0 export, its bucket in the finops account, and the
+  # Athena/Glue query layer (ADR-0009). Provider ~> 6.71, unlike the other roots.
+  static_finops:
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@9061506066bee3e831bd4204909171e2d78c6243 # v1.12.0
+    with:
+      guardrails_ref: 9061506066bee3e831bd4204909171e2d78c6243
+      terraform_dir: finops
+
   # The org policy gate proven against the real accounts/ root: Rego unit tests,
   # the real HCL and SCP JSON clean, and mutation proofs that each break one
   # thing a PR could break (drop a root SCP, add a sixth, drop sts:* from the
@@ -326,6 +334,20 @@ jobs:
       guardrails_ref: 03d67c120c0c6cc3a98c51d983c0a17bd5946e6e
     secrets:
       TF_VARS: ${{ secrets.ACCOUNTS_TFVARS }}
+
+  plan_finops:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@03d67c120c0c6cc3a98c51d983c0a17bd5946e6e # v1.11.0
+    with:
+      terraform_dir: finops
+      aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
+      aws_region: us-east-1
+      enable_infracost: false
+      guardrails_ref: 03d67c120c0c6cc3a98c51d983c0a17bd5946e6e
 
   plan_governance:
     if: github.event_name == 'pull_request'

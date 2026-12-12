@@ -120,3 +120,22 @@ provider "aws" {
     }
   }
 }
+
+provider "aws" {
+  alias  = "finops"
+  region = var.region
+
+  assume_role {
+    role_arn = "arn:aws:iam::${local.member_accounts.finops}:role/OrganizationAccountAccessRole"
+  }
+
+  default_tags {
+    tags = {
+      Project     = "aws-landing-zone"
+      Environment = "platform"
+      Owner       = "jordan"
+      ManagedBy   = "terraform"
+      CostCenter  = "cc-0001"
+    }
+  }
+}
