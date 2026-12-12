@@ -64,6 +64,49 @@
           "aws:PrincipalArn": "arn:aws:iam::*:role/OrganizationAccountAccessRole"
         }
       }
+    },
+    {
+      "Sid": "DenyDisablingMacie",
+      "Effect": "Deny",
+      "Action": [
+        "macie2:DisableMacie",
+        "macie2:DisableOrganizationAdminAccount",
+        "macie2:DisassociateFromAdministratorAccount",
+        "macie2:DeleteMember",
+        "macie2:UpdateMacieSession"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyDisablingDetective",
+      "Effect": "Deny",
+      "Action": [
+        "detective:DeleteGraph",
+        "detective:DisableOrganizationAdminAccount",
+        "detective:DisassociateMembership",
+        "detective:DeleteMembers"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyDisablingInspector",
+      "Effect": "Deny",
+      "Action": [
+        "inspector2:Disable",
+        "inspector2:DisableDelegatedAdminAccount",
+        "inspector2:DisassociateMember"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyRemovingDelegatedSecurityAdmins",
+      "Effect": "Deny",
+      "Action": [
+        "guardduty:DisableOrganizationAdminAccount",
+        "securityhub:DisableOrganizationAdminAccount",
+        "access-analyzer:DeleteAnalyzer"
+      ],
+      "Resource": "*"
     }
   ]
 }

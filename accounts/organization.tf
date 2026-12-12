@@ -22,6 +22,10 @@ resource "aws_organizations_organization" "org" {
     # as drift in this list.
     "compute-optimizer.amazonaws.com",
     "cost-optimization-hub.bcm.amazonaws.com",
+    # S0: trusted access for the detection services S1 delegates to security.
+    "macie.amazonaws.com",
+    "detective.amazonaws.com",
+    "inspector2.amazonaws.com",
   ]
 
   enabled_policy_types = [
