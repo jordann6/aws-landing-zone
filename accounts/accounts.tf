@@ -25,25 +25,34 @@
 #            shared-services). Where the org is at its account limit, set
 #            full_account_set=false to keep only security, log-archive and sandbox.
 #   enabled  per-entry switch for accounts that are designed but not deployed
+#   env, cc  account-level Environment and CostCenter tags. Spend that cannot be
+#            tagged at the resource (support, some data transfer, untaggable
+#            services) is attributed through these, and the finops cost category
+#            falls back to them. cc-0001 platform, cc-0002 workloads, cc-0003
+#            sandbox.
 locals {
   accounts = {
-    sandbox = { ou = aws_organizations_organizational_unit.sandbox.id, gated = false, enabled = true }
-    dev     = { ou = aws_organizations_organizational_unit.dev.id, gated = true, enabled = true }
-    test    = { ou = aws_organizations_organizational_unit.test.id, gated = true, enabled = true }
-    prod    = { ou = aws_organizations_organizational_unit.prod.id, gated = true, enabled = true }
+    sandbox = { ou = aws_organizations_organizational_unit.sandbox.id, gated = false, enabled = true, env = "sandbox", cc = "cc-0003" }
+    dev     = { ou = aws_organizations_organizational_unit.dev.id, gated = true, enabled = true, env = "dev", cc = "cc-0002" }
+    test    = { ou = aws_organizations_organizational_unit.test.id, gated = true, enabled = true, env = "test", cc = "cc-0002" }
+    prod    = { ou = aws_organizations_organizational_unit.prod.id, gated = true, enabled = true, env = "prod", cc = "cc-0002" }
     # Delegated administrator for the org's detective services (Security Hub,
     # GuardDuty, IAM Access Analyzer), kept apart from the management account.
-    security = { ou = aws_organizations_organizational_unit.security.id, gated = false, enabled = true }
+    security = { ou = aws_organizations_organizational_unit.security.id, gated = false, enabled = true, env = "platform", cc = "cc-0001" }
     # Transit Gateway, inspection VPC, Network Firewall, endpoints.
-    network = { ou = aws_organizations_organizational_unit.infrastructure.id, gated = true, enabled = true }
+    network = { ou = aws_organizations_organizational_unit.infrastructure.id, gated = true, enabled = true, env = "platform", cc = "cc-0001" }
     # Private DNS resolver, CloudWatch OAM monitoring account, standing controls.
-    "shared-services" = { ou = aws_organizations_organizational_unit.infrastructure.id, gated = true, enabled = true }
+    "shared-services" = { ou = aws_organizations_organizational_unit.infrastructure.id, gated = true, enabled = true, env = "platform", cc = "cc-0001" }
     # Org CloudTrail (Object Lock) and Config delivery; write-only from the rest
     # of the org.
-    "log-archive" = { ou = aws_organizations_organizational_unit.infrastructure.id, gated = false, enabled = true }
+    "log-archive" = { ou = aws_organizations_organizational_unit.infrastructure.id, gated = false, enabled = true, env = "platform", cc = "cc-0001" }
+    # Cost and Usage Report 2.0 destination, Athena query layer, and delegated
+    # administrator for Cost Optimization Hub and Compute Optimizer. Billing data
+    # is kept out of management so analysts never need a management login.
+    finops = { ou = aws_organizations_organizational_unit.infrastructure.id, gated = false, enabled = true, env = "platform", cc = "cc-0001" }
     # A dedicated CI/CD account. Designed, not deployed: pipelines run in GitHub
-    # Actions over OIDC, and the org is at 9 of its ~10 account quota.
-    cicd = { ou = aws_organizations_organizational_unit.deployments.id, gated = true, enabled = var.deployments_account_enabled }
+    # Actions over OIDC. The org quota is 20, so vending it needs no raise.
+    cicd = { ou = aws_organizations_organizational_unit.deployments.id, gated = true, enabled = var.deployments_account_enabled, env = "platform", cc = "cc-0001" }
   }
 
   vended_accounts = {
@@ -60,6 +69,12 @@ resource "aws_organizations_account" "this" {
   parent_id = each.value.ou
 
   role_name = "OrganizationAccountAccessRole"
+
+  # Merged over the provider default_tags; Owner stays the default.
+  tags = {
+    Environment = each.value.env
+    CostCenter  = each.value.cc
+  }
 
   close_on_deletion = false
 
