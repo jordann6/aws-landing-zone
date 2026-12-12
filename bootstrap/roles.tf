@@ -130,6 +130,9 @@ data "aws_iam_policy_document" "plan_permissions" {
       "iam:GetAccountPasswordPolicy",
       "guardduty:ListOrganizationAdminAccounts",
       "securityhub:ListOrganizationAdminAccounts",
+      # S1: delegated administrators for Macie, Detective and Inspector.
+      "macie2:ListOrganizationAdminAccounts", "detective:ListOrganizationAdminAccount",
+      "inspector2:ListDelegatedAdminAccounts",
       "ram:GetResourceShareAssociations", "ram:ListResourceShares",
       # network/ingress.tf reads the jordandesigns.io zone to place the ingress
       # name and its ACM validation record.
@@ -269,6 +272,10 @@ data "aws_iam_policy_document" "apply_permissions" {
       "iam:GetAccountPasswordPolicy", "iam:UpdateAccountPasswordPolicy",
       "guardduty:EnableOrganizationAdminAccount", "guardduty:DisableOrganizationAdminAccount", "guardduty:ListOrganizationAdminAccounts",
       "securityhub:EnableOrganizationAdminAccount", "securityhub:DisableOrganizationAdminAccount", "securityhub:ListOrganizationAdminAccounts",
+      # S1: delegate Macie, Detective and Inspector to the security account.
+      "macie2:EnableOrganizationAdminAccount", "macie2:DisableOrganizationAdminAccount", "macie2:ListOrganizationAdminAccounts",
+      "detective:EnableOrganizationAdminAccount", "detective:DisableOrganizationAdminAccount", "detective:ListOrganizationAdminAccount",
+      "inspector2:EnableDelegatedAdminAccount", "inspector2:DisableDelegatedAdminAccount", "inspector2:ListDelegatedAdminAccounts",
       "ram:EnableSharingWithAwsOrganization", "ram:GetResourceShareAssociations", "ram:ListResourceShares",
       "iam:GetRole",
     ]

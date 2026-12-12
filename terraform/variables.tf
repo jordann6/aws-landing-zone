@@ -25,7 +25,7 @@ variable "budget_notification_email" {
 variable "monthly_budget_limit" {
   description = "Monthly org cost budget in USD that triggers an alert"
   type        = string
-  default     = "20"
+  default     = "40"
 }
 
 variable "cost_anomaly_threshold" {
