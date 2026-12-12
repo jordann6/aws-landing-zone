@@ -52,3 +52,18 @@ resource "aws_organizations_organizational_unit" "deployments" {
   name      = "Deployments"
   parent_id = aws_organizations_organization.org.roots[0].id
 }
+
+# Every SCP or RCP change is attached here first, to a test account, and only
+# then promoted to its real target (ADR-0010). Empty until an account is moved
+# in for a trial, so attaching nothing here costs nothing.
+resource "aws_organizations_organizational_unit" "policy_staging" {
+  name      = "PolicyStaging"
+  parent_id = aws_organizations_organization.org.roots[0].id
+}
+
+# Accounts that need a documented, time-boxed exception from a guardrail live
+# here, not behind a one-off condition in a shared policy.
+resource "aws_organizations_organizational_unit" "exceptions" {
+  name      = "Exceptions"
+  parent_id = aws_organizations_organization.org.roots[0].id
+}
