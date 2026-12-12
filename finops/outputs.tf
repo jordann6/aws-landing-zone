@@ -23,3 +23,11 @@ output "cur_table" {
   description = "Fully qualified table for the dashboard's Athena ingester (F3)"
   value       = "${aws_glue_catalog_database.finops.name}.${aws_glue_catalog_table.cur.name}"
 }
+
+output "cost_category" {
+  value = aws_ce_cost_category.cost_center.name
+}
+
+output "sandbox_budget_action_id" {
+  value = aws_budgets_budget_action.sandbox_over_budget.action_id
+}

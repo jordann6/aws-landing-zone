@@ -348,6 +348,8 @@ jobs:
       aws_region: us-east-1
       enable_infracost: false
       guardrails_ref: 03d67c120c0c6cc3a98c51d983c0a17bd5946e6e
+    secrets:
+      TF_VARS: ${{ secrets.FINOPS_TFVARS }}
 
   plan_governance:
     if: github.event_name == 'pull_request'

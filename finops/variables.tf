@@ -33,3 +33,50 @@ variable "athena_results_retention_days" {
   type        = number
   default     = 30
 }
+
+# ---- F2b: budgets, cost category, budget action ------------------------------
+
+variable "budget_notification_email" {
+  description = "Email that receives per-account, per-CostCenter and budget-action alerts. Set in terraform.tfvars (gitignored) and the FINOPS_TFVARS secret."
+  type        = string
+  sensitive   = true
+}
+
+variable "account_budget_default" {
+  description = "Monthly USD budget for any member account without an entry in account_budget_limits"
+  type        = string
+  default     = "10"
+}
+
+variable "account_budget_limits" {
+  description = "Per-account monthly USD budgets, keyed by account name. The sandbox entry is also the threshold the over-budget budget action fires on."
+  type        = map(string)
+  default = {
+    prod     = "40"
+    security = "20"
+    network  = "15"
+    sandbox  = "5"
+  }
+}
+
+variable "cost_center_budget_limits" {
+  description = "Monthly USD budget per CostCenter value of the cost-center cost category. A cost center with no entry gets account_budget_default."
+  type        = map(string)
+  default = {
+    "cc-0001" = "40"
+    "cc-0002" = "50"
+    "cc-0003" = "5"
+  }
+}
+
+variable "unallocated_budget_limit" {
+  description = "Monthly USD budget on spend the cost category cannot attribute to any CostCenter. Small on purpose: any real amount there is an attribution gap."
+  type        = string
+  default     = "1"
+}
+
+variable "cost_allocation_tags" {
+  description = "User-defined tag keys activated as cost allocation tags: the tag dictionary in accounts/policies/tag-policy.json"
+  type        = list(string)
+  default     = ["CostCenter", "Project", "Owner", "Environment", "ManagedBy"]
+}

@@ -75,8 +75,9 @@ jobs:
       TF_VARS: ${{ secrets.GOVERNANCE_TFVARS }}
 
   # finops/ (ADR-0009): the CUR export in management and the finops account's
-  # bucket and query layer. Reads finops_account_id from accounts/ state, so it
-  # runs after the accounts apply. No tfvars: every input has a default.
+  # bucket and query layer, and (F2b) the budgets, cost category, Sandbox budget
+  # action and optimization opt-ins. Reads accounts/ outputs, so it runs after
+  # the accounts apply. FINOPS_TFVARS carries only budget_notification_email.
   finops:
     needs: governance
     permissions:
@@ -91,6 +92,8 @@ jobs:
       aws_region: us-east-1
       skip_apply_when_unchanged: true
       guardrails_ref: 03d67c120c0c6cc3a98c51d983c0a17bd5946e6e
+    secrets:
+      TF_VARS: ${{ secrets.FINOPS_TFVARS }}
 
   # ---- Second plan: must be empty ----------------------------------------------
   replan_accounts:
@@ -135,6 +138,8 @@ jobs:
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       guardrails_ref: 03d67c120c0c6cc3a98c51d983c0a17bd5946e6e
+    secrets:
+      TF_VARS: ${{ secrets.FINOPS_TFVARS }}
 
   no_drift:
     name: Second plan is empty
