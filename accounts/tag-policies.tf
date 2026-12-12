@@ -1,9 +1,21 @@
 # Organization tag policy. SCPs govern actions; a tag policy governs metadata, so
-# spend stays attributable. It defines the allocation keys (CostCenter, Owner,
-# Environment, DataClassification), pins the values Environment and
-# DataClassification may take, and enforces the CostCenter key on the resource
-# types most likely to carry cost, so a create with a missing or mistyped key is
-# rejected rather than landing in the unallocated bucket.
+# spend stays attributable. It defines the tag dictionary (CostCenter, Project,
+# Owner, Environment, ManagedBy, the same keys every provider default_tags block
+# sets and the platform-guardrails TAG rules require), pins the values
+# Environment may take, and enforces the CostCenter and Project keys on the
+# resource types most likely to carry cost.
+#
+# What enforcement does and does not do: AWS rejects a tagging operation that
+# sets an enforced key with the wrong capitalization ("project", "costcenter"),
+# so a typo cannot split one cost line into two. It does not reject a resource
+# created with the key missing. Missing keys are caught at PR time by the OPA
+# TAG rules and after the fact by the cost category's account fallback
+# (finops/cost-category.tf), which still attributes untagged spend.
+#
+# Project is the workload tag. DataClassification was dropped (F2b, 2026-12-12):
+# no resource set it and no control read it, so it was a key nobody could rely on.
+# RDS is absent from enforced_for because tag policies do not support
+# enforcement mode for rds:db or rds:cluster.
 #
 # This is the preventive twin of the FinOps OPA gate: OPA catches it at PR time
 # from the HCL, the tag policy catches it at runtime from any path (console, CLI,

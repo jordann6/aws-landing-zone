@@ -143,6 +143,12 @@ data "aws_iam_policy_document" "plan_permissions" {
       # finops/ root: the CUR 2.0 export is created in management (ADR-0009).
       "bcm-data-exports:GetExport", "bcm-data-exports:ListExports", "bcm-data-exports:ListTables",
       "bcm-data-exports:GetTable", "bcm-data-exports:ListTagsForResource",
+      # finops/ F2b: cost allocation tags, the cost-center cost category, the
+      # Sandbox budget action and the org optimization opt-ins.
+      "ce:DescribeCostCategoryDefinition", "ce:ListCostCategoryDefinitions", "ce:ListCostAllocationTags",
+      "budgets:DescribeBudgetAction", "budgets:DescribeBudgetActionsForBudget", "budgets:DescribeBudgetActionsForAccount",
+      "compute-optimizer:GetEnrollmentStatus", "compute-optimizer:GetEnrollmentStatusesForOrganization",
+      "cost-optimization-hub:ListEnrollmentStatuses", "cost-optimization-hub:GetPreferences",
     ]
     resources = ["*"]
   }
@@ -152,7 +158,10 @@ data "aws_iam_policy_document" "plan_permissions" {
       "iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies",
       "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole",
     ]
-    resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/lz-config-recorder"]
+    resources = [
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/lz-config-recorder",
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/lz-budget-sandbox-action",
+    ]
   }
   statement {
     sid       = "ChainToMemberPlanRoles"
@@ -308,7 +317,12 @@ data "aws_iam_policy_document" "apply_permissions" {
       "iam:AttachRolePolicy", "iam:DetachRolePolicy", "iam:ListAttachedRolePolicies",
       "iam:ListInstanceProfilesForRole", "iam:TagRole", "iam:UntagRole",
     ]
-    resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/lz-config-recorder"]
+    resources = [
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/lz-config-recorder",
+      # finops/ F2b: the role AWS Budgets assumes for the Sandbox budget action.
+      # Its own policy is scoped to one SCP and one account (finops/budgets.tf).
+      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/lz-budget-sandbox-action",
+    ]
   }
   # finops/ root (ADR-0009): the CUR 2.0 export lives in management and delivers
   # to a bucket in the finops account. Scoped to the CUR table and to exports;
@@ -323,6 +337,32 @@ data "aws_iam_policy_document" "apply_permissions" {
     sid       = "ListCurExports"
     actions   = ["bcm-data-exports:ListExports", "bcm-data-exports:ListTables", "cur:PutReportDefinition"]
     resources = ["*"]
+  }
+  # finops/ F2b (ADR-0009). Cost categories, cost allocation tag status and the
+  # two optimization opt-ins have no resource-level scoping. Budgets and budget
+  # actions are already covered by budgets:* in ManageGovernanceRoot.
+  statement {
+    sid = "ManageFinOpsAllocationAndOptimization"
+    actions = [
+      "ce:CreateCostCategoryDefinition", "ce:UpdateCostCategoryDefinition", "ce:DeleteCostCategoryDefinition",
+      "ce:DescribeCostCategoryDefinition", "ce:ListCostCategoryDefinitions",
+      "ce:UpdateCostAllocationTagsStatus", "ce:ListCostAllocationTags",
+      "compute-optimizer:UpdateEnrollmentStatus", "compute-optimizer:GetEnrollmentStatus",
+      "compute-optimizer:GetEnrollmentStatusesForOrganization",
+      "cost-optimization-hub:UpdateEnrollmentStatus", "cost-optimization-hub:ListEnrollmentStatuses",
+      "cost-optimization-hub:GetPreferences", "cost-optimization-hub:UpdatePreferences",
+    ]
+    resources = ["*"]
+  }
+  statement {
+    sid       = "PassBudgetActionRoleToBudgets"
+    actions   = ["iam:PassRole"]
+    resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/lz-budget-sandbox-action"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["budgets.amazonaws.com"]
+    }
   }
   statement {
     sid       = "PassConfigRoleToConfig"

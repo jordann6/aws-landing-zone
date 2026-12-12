@@ -50,8 +50,17 @@ resource "aws_organizations_policy" "compute_scp" {
   name        = each.value
   description = "Compute baseline with sealed Identity Center break-glass exception"
   type        = "SERVICE_CONTROL_POLICY"
+  # require-imdsv2 also carries the Sandbox instance-type allowlist (F2b). It
+  # rides in this policy rather than a new one because the Sandbox OU is at 4 of
+  # 5 SCPs and the over-budget budget action needs the fifth slot. The policy is
+  # attached to Workloads too, so the statement is pinned to the sandbox
+  # accounts by aws:ResourceAccount and Workloads instance sizes are untouched.
+  # templatefile ignores variables a template does not reference, so
+  # require-encrypted-ebs renders as before.
   content = templatefile("${path.module}/policies/${each.value}.json.tftpl", {
     break_glass_principal_arns = jsonencode(local.break_glass_principal_arns)
+    sandbox_account_ids        = jsonencode([aws_organizations_account.this["sandbox"].id])
+    sandbox_instance_types     = jsonencode(var.sandbox_instance_types)
   })
 }
 

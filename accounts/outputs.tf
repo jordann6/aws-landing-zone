@@ -101,3 +101,21 @@ output "account_ids" {
   description = "Every vended member account, name => id"
   value       = { for name, a in aws_organizations_account.this : name => a.id }
 }
+
+# F2b: the finops root's Sandbox budget action attaches this SCP.
+output "sandbox_over_budget_scp_id" {
+  value = aws_organizations_policy.sandbox_over_budget.id
+}
+
+# F2b: every vended member account with its allocation tags. finops/ builds the
+# per-account budgets and the cost category's account fallback from this map, so
+# a newly vended account is budgeted and attributed with no finops change.
+output "account_cost_centers" {
+  value = {
+    for name, a in aws_organizations_account.this : name => {
+      id          = a.id
+      cost_center = local.vended_accounts[name].cc
+      environment = local.vended_accounts[name].env
+    }
+  }
+}
