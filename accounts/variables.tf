@@ -35,7 +35,7 @@ variable "full_account_set" {
 }
 
 variable "deployments_account_enabled" {
-  description = "Vend the dedicated cicd account into the Deployments OU. Off: pipelines run in GitHub Actions over OIDC, and the org is near its account quota."
+  description = "Vend the dedicated cicd account into the Deployments OU. Off: pipelines run in GitHub Actions over OIDC."
   type        = bool
   default     = false
 }

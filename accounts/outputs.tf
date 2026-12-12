@@ -87,6 +87,11 @@ output "log_archive_account_id" {
   value       = aws_organizations_account.this["log-archive"].id
 }
 
+output "finops_account_id" {
+  description = "CUR 2.0 destination and FinOps delegated administrator; consumed by the finops/ root"
+  value       = aws_organizations_account.this["finops"].id
+}
+
 output "cicd_account_id" {
   description = "Dedicated CI/CD account in the Deployments OU; null unless deployments_account_enabled"
   value       = try(aws_organizations_account.this["cicd"].id, null)
