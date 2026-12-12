@@ -19,11 +19,39 @@ locals {
 
 # ---- State bucket -------------------------------------------------------------
 
+data "aws_iam_policy_document" "dashboard_state_key" {
+  #checkov:skip=CKV_AWS_356:KMS key policies scope by principal/condition; Resource "*" means "this key" and is the required idiom.
+  #checkov:skip=CKV_AWS_111:The root kms:* statement is the standard key-admin anchor so the key is never orphaned.
+  #checkov:skip=CKV_AWS_109:The root kms:* statement is the standard key-admin anchor so the key is never orphaned.
+  statement {
+    sid       = "EnableRootPermissions"
+    actions   = ["kms:*"]
+    resources = ["*"]
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${local.finops_account_id}:root"]
+    }
+  }
+}
+
+resource "aws_kms_key" "dashboard_state" {
+  provider                = aws.finops
+  description             = "Terraform state for the cost dashboard LZ mode"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  policy                  = data.aws_iam_policy_document.dashboard_state_key.json
+}
+
+resource "aws_kms_alias" "dashboard_state" {
+  provider      = aws.finops
+  name          = "alias/lz-finops-dashboard-state"
+  target_key_id = aws_kms_key.dashboard_state.key_id
+}
+
 resource "aws_s3_bucket" "dashboard_state" {
   provider = aws.finops
   bucket   = local.dashboard_state
 
-  #checkov:skip=CKV_AWS_145:State is SSE-S3; a per-bucket CMK adds a key the pipeline role would need and protects nothing the bucket policy does not.
   #checkov:skip=CKV_AWS_18:CloudTrail data events are the audit trail; an access-log bucket adds a second bucket with no audit value.
   #checkov:skip=CKV_AWS_144:State for a rebuildable dashboard; cross-region replication adds cost without recovery value.
   #checkov:skip=CKV2_AWS_62:Event notifications not used.
@@ -51,8 +79,10 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "dashboard_state" 
   bucket   = aws_s3_bucket.dashboard_state.id
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.dashboard_state.arn
     }
+    bucket_key_enabled = true
   }
 }
 
@@ -129,6 +159,7 @@ data "aws_iam_policy_document" "dashboard_trust" {
 # ---- Boundary for every role the pipeline creates -------------------------------
 
 data "aws_iam_policy_document" "dashboard_runtime_boundary" {
+  #checkov:skip=CKV_AWS_108:Boundary ceiling grants nothing alone; the identity policies scope reads to specific ARNs.
   #checkov:skip=CKV_AWS_356:Boundary ceiling; the identity policies scope resources.
   #checkov:skip=CKV_AWS_111:Boundary ceiling; the identity policies scope resources.
   #checkov:skip=CKV_AWS_109:Boundary ceiling; the identity policies scope resources.
@@ -167,6 +198,12 @@ data "aws_iam_policy_document" "dashboard_deploy" {
   }
 
   statement {
+    sid       = "StateKey"
+    actions   = ["kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"]
+    resources = [aws_kms_key.dashboard_state.arn]
+  }
+
+  statement {
     sid       = "DashboardData"
     actions   = ["dynamodb:*"]
     resources = ["arn:aws:dynamodb:${var.region}:${local.finops_account_id}:table/${local.dashboard_prefix}-*"]
@@ -197,12 +234,6 @@ data "aws_iam_policy_document" "dashboard_deploy" {
       "arn:aws:scheduler:${var.region}:${local.finops_account_id}:schedule-group/${local.dashboard_prefix}-*",
       "arn:aws:scheduler:${var.region}:${local.finops_account_id}:schedule/${local.dashboard_prefix}-*/*",
     ]
-  }
-
-  statement {
-    sid       = "DashboardFrontendBucket"
-    actions   = ["s3:*"]
-    resources = ["arn:aws:s3:::${local.dashboard_prefix}-ui-*", "arn:aws:s3:::${local.dashboard_prefix}-ui-*/*"]
   }
 
   statement {
