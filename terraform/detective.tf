@@ -147,17 +147,13 @@ resource "aws_macie2_organization_admin_account" "this" {
   admin_account_id = local.security_account_id
 }
 
-resource "aws_macie2_account" "security" {
-  count      = var.enable_macie ? 1 : 0
-  provider   = aws.security
-  depends_on = [aws_macie2_organization_admin_account.this]
-}
-
+# Designating the delegated administrator enables Macie in the security account,
+# so there is no separate aws_macie2_account (EnableMacie returns 409 afterwards).
 resource "aws_macie2_organization_configuration" "this" {
   count       = var.enable_macie ? 1 : 0
   provider    = aws.security
   auto_enable = true
-  depends_on  = [aws_macie2_account.security]
+  depends_on  = [aws_macie2_organization_admin_account.this]
 }
 
 # Detective
@@ -187,6 +183,20 @@ resource "aws_inspector2_delegated_admin_account" "this" {
   account_id = local.security_account_id
 }
 
+# The delegated administrator account itself must be enabled before it can set
+# the org configuration ("Invoking account is not enabled" otherwise).
+resource "aws_inspector2_enabler" "security" {
+  count          = var.enable_inspector ? 1 : 0
+  provider       = aws.security
+  account_ids    = [local.security_account_id]
+  resource_types = ["EC2", "ECR", "LAMBDA"]
+  depends_on     = [aws_inspector2_delegated_admin_account.this]
+
+  timeouts {
+    delete = "15m"
+  }
+}
+
 resource "aws_inspector2_organization_configuration" "this" {
   count    = var.enable_inspector ? 1 : 0
   provider = aws.security
@@ -196,5 +206,5 @@ resource "aws_inspector2_organization_configuration" "this" {
     lambda      = true
     lambda_code = false
   }
-  depends_on = [aws_inspector2_delegated_admin_account.this]
+  depends_on = [aws_inspector2_enabler.security]
 }
