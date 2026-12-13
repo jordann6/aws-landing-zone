@@ -264,6 +264,14 @@ data "aws_iam_policy_document" "dashboard_deploy" {
     resources = ["*"]
   }
 
+  # The alias lookup lists aliases and then describes the key behind it, so the
+  # pipeline needs DescribeKey on exactly that one key. Scoped to the key, not *.
+  statement {
+    sid       = "DescribeAthenaKey"
+    actions   = ["kms:DescribeKey"]
+    resources = [aws_kms_key.athena.arn]
+  }
+
   statement {
     sid       = "DashboardAlerts"
     actions   = ["sns:*"]
