@@ -28,12 +28,15 @@ resource "aws_organizations_organization" "org" {
     "inspector2.amazonaws.com",
     # GuardDuty EBS malware protection needs its own trusted access.
     "malware-protection.guardduty.amazonaws.com",
+    # F4: organization backup policies need trusted access for AWS Backup.
+    "backup.amazonaws.com",
   ]
 
   enabled_policy_types = [
     "SERVICE_CONTROL_POLICY",
     "TAG_POLICY",
     "DECLARATIVE_POLICY_EC2",
+    "BACKUP_POLICY",
   ]
 
   feature_set = "ALL"

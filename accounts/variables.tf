@@ -72,3 +72,9 @@ variable "standby_region" {
   type        = string
   default     = ""
 }
+
+variable "enable_backup_policy" {
+  description = "Attach the organization backup policy to the Prod OU. Leave false until the backup/ root has created the lz-org-backup vault and role in the prod account, because the policy points at both by name."
+  type        = bool
+  default     = false
+}

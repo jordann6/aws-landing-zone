@@ -1,0 +1,45 @@
+{
+  "plans": {
+    "lz_daily_tagged": {
+      "regions": {
+        "@@assign": ["us-east-1"]
+      },
+      "rules": {
+        "daily": {
+          "schedule_expression": {
+            "@@assign": "cron(0 5 ? * * *)"
+          },
+          "start_backup_window_minutes": {
+            "@@assign": "60"
+          },
+          "complete_backup_window_minutes": {
+            "@@assign": "180"
+          },
+          "target_backup_vault_name": {
+            "@@assign": "lz-org-backup"
+          },
+          "lifecycle": {
+            "delete_after_days": {
+              "@@assign": "30"
+            }
+          }
+        }
+      },
+      "selections": {
+        "tags": {
+          "backup_daily": {
+            "iam_role_arn": {
+              "@@assign": "arn:aws:iam::$account:role/lz-org-backup"
+            },
+            "tag_key": {
+              "@@assign": "Backup"
+            },
+            "tag_value": {
+              "@@assign": ["daily"]
+            }
+          }
+        }
+      }
+    }
+  }
+}
