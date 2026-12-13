@@ -80,6 +80,13 @@ resource "aws_securityhub_configuration_policy" "baseline" {
 
   configuration_policy {
     service_enabled = true
+
+    # Required whenever service_enabled is true. No controls are disabled, so every
+    # control of the three standards below is evaluated.
+    security_controls_configuration {
+      disabled_control_identifiers = []
+    }
+
     enabled_standard_arns = [
       "arn:aws:securityhub:${var.region}::standards/cis-aws-foundations-benchmark/v/3.0.0",
       "arn:aws:securityhub:${var.region}::standards/cis-aws-foundations-benchmark/v/1.4.0",
