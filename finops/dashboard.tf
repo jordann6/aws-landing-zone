@@ -204,9 +204,14 @@ data "aws_iam_policy_document" "dashboard_deploy" {
   }
 
   statement {
-    sid       = "DashboardData"
-    actions   = ["dynamodb:*"]
-    resources = ["arn:aws:dynamodb:${var.region}:${local.finops_account_id}:table/${local.dashboard_prefix}-*"]
+    sid     = "DashboardData"
+    actions = ["dynamodb:*"]
+    # The table is named exactly the prefix, so both forms are needed. A pattern of
+    # prefix-* alone does not match it.
+    resources = [
+      "arn:aws:dynamodb:${var.region}:${local.finops_account_id}:table/${local.dashboard_prefix}",
+      "arn:aws:dynamodb:${var.region}:${local.finops_account_id}:table/${local.dashboard_prefix}-*",
+    ]
   }
 
   statement {
@@ -216,9 +221,47 @@ data "aws_iam_policy_document" "dashboard_deploy" {
   }
 
   statement {
-    sid       = "DashboardLogs"
-    actions   = ["logs:*"]
-    resources = ["arn:aws:logs:${var.region}:${local.finops_account_id}:log-group:/aws/lambda/${local.dashboard_prefix}-*"]
+    sid     = "DashboardLogs"
+    actions = ["logs:*"]
+    resources = [
+      "arn:aws:logs:${var.region}:${local.finops_account_id}:log-group:/aws/lambda/${local.dashboard_prefix}-*",
+      # The HTTP API's access log group.
+      "arn:aws:logs:${var.region}:${local.finops_account_id}:log-group:/aws/apigateway/${local.dashboard_prefix}",
+      "arn:aws:logs:${var.region}:${local.finops_account_id}:log-group:/aws/apigateway/${local.dashboard_prefix}-*",
+    ]
+  }
+
+  # DescribeLogGroups is how the provider reads a log group, and IAM evaluates it
+  # against the account-wide log-group ARN, not the named group, so the scoped
+  # statement above never matches it. Read-only.
+  statement {
+    sid     = "ReadLogGroups"
+    actions = ["logs:DescribeLogGroups"]
+    resources = [
+      "arn:aws:logs:${var.region}:${local.finops_account_id}:log-group::log-stream:",
+      "arn:aws:logs:${var.region}:${local.finops_account_id}:log-group:*",
+    ]
+  }
+
+  # An HTTP API stage with access logging makes API Gateway create a log delivery
+  # and a log resource policy on behalf of the caller. These actions do not support
+  # resource-level scoping.
+  statement {
+    sid = "ApiAccessLogDelivery"
+    actions = [
+      "logs:CreateLogDelivery", "logs:GetLogDelivery", "logs:UpdateLogDelivery",
+      "logs:DeleteLogDelivery", "logs:ListLogDeliveries",
+      "logs:PutResourcePolicy", "logs:DescribeResourcePolicies",
+    ]
+    resources = ["*"]
+  }
+
+  # The dashboard looks up the Athena results key by alias. ListAliases cannot be
+  # scoped to one alias, and it reveals names only.
+  statement {
+    sid       = "ReadKeyAliases"
+    actions   = ["kms:ListAliases"]
+    resources = ["*"]
   }
 
   statement {
@@ -231,7 +274,10 @@ data "aws_iam_policy_document" "dashboard_deploy" {
     sid     = "DashboardSchedules"
     actions = ["scheduler:*"]
     resources = [
+      # The schedule group is named exactly the prefix, and its schedules sit under it.
+      "arn:aws:scheduler:${var.region}:${local.finops_account_id}:schedule-group/${local.dashboard_prefix}",
       "arn:aws:scheduler:${var.region}:${local.finops_account_id}:schedule-group/${local.dashboard_prefix}-*",
+      "arn:aws:scheduler:${var.region}:${local.finops_account_id}:schedule/${local.dashboard_prefix}/*",
       "arn:aws:scheduler:${var.region}:${local.finops_account_id}:schedule/${local.dashboard_prefix}-*/*",
     ]
   }
