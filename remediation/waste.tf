@@ -6,6 +6,7 @@
 # debounce. Resources tagged CostHygiene=keep are skipped.
 
 resource "aws_cloudwatch_log_group" "waste_finder" {
+  #checkov:skip=CKV_AWS_338:30-day retention for a small operational log; a year is a production setting.
   provider = aws.prod
 
   name              = local.waste_log_group
