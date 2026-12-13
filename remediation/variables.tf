@@ -55,3 +55,27 @@ variable "log_retention_days" {
   type    = number
   default = 30
 }
+
+variable "waste_volume_min_age_days" {
+  description = "An unattached volume is reported once it is this old"
+  type        = number
+  default     = 7
+}
+
+variable "waste_snapshot_max_age_days" {
+  description = "A snapshot that backs no image is reported once it is this old"
+  type        = number
+  default     = 90
+}
+
+variable "waste_stopped_max_age_days" {
+  description = "A stopped instance is reported once it has been stopped this long"
+  type        = number
+  default     = 14
+}
+
+variable "waste_schedule" {
+  description = "EventBridge schedule for the unused-resource report"
+  type        = string
+  default     = "cron(0 13 ? * MON *)"
+}

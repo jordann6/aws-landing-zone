@@ -15,11 +15,13 @@ data "aws_caller_identity" "prod" {
 }
 
 locals {
-  name         = "remediation"
-  account_id   = data.aws_caller_identity.prod.account_id
-  function     = "remediation-reboot"
-  log_group    = "/aws/lambda/${local.function}"
-  alarm_prefix = "remediate-cpu-"
+  name            = "remediation"
+  account_id      = data.aws_caller_identity.prod.account_id
+  function        = "remediation-reboot"
+  waste_function  = "remediation-waste-finder"
+  waste_log_group = "/aws/lambda/${local.waste_function}"
+  log_group       = "/aws/lambda/${local.function}"
+  alarm_prefix    = "remediate-cpu-"
 }
 
 data "aws_iam_policy_document" "key" {
@@ -49,7 +51,10 @@ data "aws_iam_policy_document" "key" {
     condition {
       test     = "ArnEquals"
       variable = "kms:EncryptionContext:aws:logs:arn"
-      values   = ["arn:aws:logs:${var.region}:${local.account_id}:log-group:${local.log_group}"]
+      values = [
+        "arn:aws:logs:${var.region}:${local.account_id}:log-group:${local.log_group}",
+        "arn:aws:logs:${var.region}:${local.account_id}:log-group:${local.waste_log_group}",
+      ]
     }
   }
 }
