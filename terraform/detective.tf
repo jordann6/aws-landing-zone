@@ -40,23 +40,89 @@ resource "aws_securityhub_account" "security" {
   enable_default_standards = false
 }
 
-# The scored CIS standard: this is the compliance target the whole zone is graded
-# against. Config must be recording for its checks to evaluate (see config.tf).
-resource "aws_securityhub_standards_subscription" "cis" {
-  count         = var.enable_securityhub ? 1 : 0
-  provider      = aws.security
-  standards_arn = "arn:aws:securityhub:${var.region}::standards/cis-aws-foundations-benchmark/v/1.4.0"
-  depends_on    = [aws_securityhub_account.security]
+# S1d: central configuration (ADR-0012). In LOCAL mode auto_enable only reaches
+# accounts created after it was switched on, so the accounts that already existed
+# (eight of ten) were never enrolled and the scored standards covered almost
+# nothing. CENTRAL makes one configuration policy, associated with the org root,
+# the owner of Security Hub and its standards in every account, current and
+# future. Central configuration requires finding aggregation to be on.
+resource "aws_securityhub_finding_aggregator" "this" {
+  count        = var.enable_securityhub ? 1 : 0
+  provider     = aws.security
+  linking_mode = "ALL_REGIONS"
+  depends_on   = [aws_securityhub_organization_admin_account.this]
 }
 
 resource "aws_securityhub_organization_configuration" "this" {
   count       = var.enable_securityhub ? 1 : 0
   provider    = aws.security
-  auto_enable = true
+  auto_enable = false
+  # Must be NONE under CENTRAL; the policy below decides the standards.
+  auto_enable_standards = "NONE"
+
+  organization_configuration {
+    configuration_type = "CENTRAL"
+  }
+
   depends_on = [
     aws_securityhub_organization_admin_account.this,
     aws_securityhub_account.security,
+    aws_securityhub_finding_aggregator.this,
   ]
+}
+
+# The one baseline: Security Hub on, CIS 3.0 and FSBP scored, CIS 1.4.0 kept until
+# the 3.0 scores are visible and it is retired in its own change.
+resource "aws_securityhub_configuration_policy" "baseline" {
+  count    = var.enable_securityhub ? 1 : 0
+  provider = aws.security
+  name     = "lz-baseline"
+
+  configuration_policy {
+    service_enabled = true
+    enabled_standard_arns = [
+      "arn:aws:securityhub:${var.region}::standards/cis-aws-foundations-benchmark/v/3.0.0",
+      "arn:aws:securityhub:${var.region}::standards/cis-aws-foundations-benchmark/v/1.4.0",
+      "arn:aws:securityhub:${var.region}::standards/aws-foundational-security-best-practices/v/1.0.0",
+    ]
+  }
+
+  depends_on = [aws_securityhub_organization_configuration.this]
+}
+
+data "aws_organizations_organization" "current" {}
+
+# Associated with the root so every account, including ones vended later, is
+# governed by the policy with no per-account step.
+resource "aws_securityhub_configuration_policy_association" "root" {
+  count     = var.enable_securityhub ? 1 : 0
+  provider  = aws.security
+  target_id = data.aws_organizations_organization.current.roots[0].id
+  policy_id = aws_securityhub_configuration_policy.baseline[0].id
+}
+
+# The standards were subscribed per account by Terraform before central
+# configuration. They stay enabled and are now owned by the policy, so they leave
+# state without being destroyed (a destroy would drop the score to nothing).
+removed {
+  from = aws_securityhub_standards_subscription.cis
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = aws_securityhub_standards_subscription.cis_300
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = aws_securityhub_standards_subscription.fsbp
+  lifecycle {
+    destroy = false
+  }
 }
 
 # --- S1: the rest of the detection stack, all administered from security -----
@@ -101,23 +167,6 @@ resource "aws_accessanalyzer_analyzer" "org" {
   analyzer_name = "lz-org-external-access"
   type          = "ORGANIZATION"
   depends_on    = [aws_organizations_delegated_administrator.access_analyzer]
-}
-
-# Security Hub: add the two standards the zone is graded against today. CIS 1.4.0
-# stays until 3.0 scores are visible, then it is retired in its own change so the
-# score never drops to nothing in between.
-resource "aws_securityhub_standards_subscription" "cis_300" {
-  count         = var.enable_securityhub ? 1 : 0
-  provider      = aws.security
-  standards_arn = "arn:aws:securityhub:${var.region}::standards/cis-aws-foundations-benchmark/v/3.0.0"
-  depends_on    = [aws_securityhub_account.security]
-}
-
-resource "aws_securityhub_standards_subscription" "fsbp" {
-  count         = var.enable_securityhub ? 1 : 0
-  provider      = aws.security
-  standards_arn = "arn:aws:securityhub:${var.region}::standards/aws-foundational-security-best-practices/v/1.0.0"
-  depends_on    = [aws_securityhub_account.security]
 }
 
 # GuardDuty protection plans. Runtime monitoring agents are left to the EKS and

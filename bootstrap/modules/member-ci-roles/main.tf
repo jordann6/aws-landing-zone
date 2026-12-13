@@ -107,6 +107,10 @@ data "aws_iam_policy_document" "plan_detection_read" {
       "macie2:GetMacieSession", "macie2:GetAdministratorAccount",
       "guardduty:DescribeOrganizationConfiguration", "guardduty:ListOrganizationAdminAccounts",
       "access-analyzer:ListAnalyzers", "access-analyzer:GetAnalyzer",
+      "securityhub:DescribeOrganizationConfiguration", "securityhub:GetFindingAggregator",
+      "securityhub:ListFindingAggregators", "securityhub:GetConfigurationPolicy",
+      "securityhub:ListConfigurationPolicies", "securityhub:GetConfigurationPolicyAssociation",
+      "securityhub:ListConfigurationPolicyAssociations", "securityhub:DescribeHub",
     ]
     resources = ["*"]
   }
