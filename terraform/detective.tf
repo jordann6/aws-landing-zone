@@ -139,6 +139,13 @@ resource "aws_guardduty_organization_configuration_feature" "plans" {
   name        = each.value
   auto_enable = "ALL"
   depends_on  = [aws_guardduty_organization_configuration.this]
+
+  # AWS attaches sub-settings to some features on its own (RDS_LOGIN_EVENTS gained
+  # RDS_DATA_RISK). Declaring none would make every plan strip it and force a
+  # destroy and recreate of the feature, so the sub-settings are left to AWS.
+  lifecycle {
+    ignore_changes = [additional_configuration]
+  }
 }
 
 # Macie
