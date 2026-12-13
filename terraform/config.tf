@@ -242,6 +242,16 @@ resource "aws_config_conformance_pack" "baseline" {
           Source:
             Owner: AWS
             SourceIdentifier: IAM_USER_MFA_ENABLED
+      LogGroupRetention:
+        Type: AWS::Config::ConfigRule
+        Properties:
+          ConfigRuleName: cw-loggroup-retention-period-check
+          Description: A log group with no retention keeps its logs and bills for them forever.
+          Source:
+            Owner: AWS
+            SourceIdentifier: CW_LOGGROUP_RETENTION_PERIOD_CHECK
+          InputParameters:
+            MinRetentionTime: "30"
   YAML
 
   depends_on = [aws_config_configuration_recorder_status.security]
