@@ -228,6 +228,11 @@ data "aws_iam_policy_document" "dashboard_deploy" {
       # The HTTP API's access log group.
       "arn:aws:logs:${var.region}:${local.finops_account_id}:log-group:/aws/apigateway/${local.dashboard_prefix}",
       "arn:aws:logs:${var.region}:${local.finops_account_id}:log-group:/aws/apigateway/${local.dashboard_prefix}-*",
+      # Tagging a log group at creation is authorized against the :* form of the ARN,
+      # so every group above is listed again with it. The plain form alone is denied.
+      "arn:aws:logs:${var.region}:${local.finops_account_id}:log-group:/aws/lambda/${local.dashboard_prefix}-*:*",
+      "arn:aws:logs:${var.region}:${local.finops_account_id}:log-group:/aws/apigateway/${local.dashboard_prefix}:*",
+      "arn:aws:logs:${var.region}:${local.finops_account_id}:log-group:/aws/apigateway/${local.dashboard_prefix}-*:*",
     ]
   }
 
