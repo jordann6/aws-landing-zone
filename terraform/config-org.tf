@@ -24,6 +24,9 @@ locals {
     "AWS::ElasticLoadBalancingV2::LoadBalancer",
     "AWS::WAFv2::WebACL",
     "AWS::S3::Bucket",
+    # Recorded so the log retention rule can evaluate member accounts. Log groups
+    # change rarely, so this adds few configuration items.
+    "AWS::Logs::LogGroup",
   ]
 
   # Every account that delivers Config data to the org bucket.
