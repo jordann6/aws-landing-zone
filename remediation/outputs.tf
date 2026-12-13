@@ -17,3 +17,7 @@ output "alarm_names" {
 output "dry_run" {
   value = var.dry_run
 }
+
+output "waste_finder_function_name" {
+  value = aws_lambda_function.waste_finder.function_name
+}
