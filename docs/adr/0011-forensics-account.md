@@ -35,7 +35,26 @@ tamper with the copies an investigation depends on.
 - The forensics apply role needs bootstrap CI roles in the new account, applied
   by the operator first, like the finops account.
 
-## Not done here
+## Proven live (2026-12-13)
 
-- The `aws-incident-forensics` repo still has to be pointed at the new deploy role
-  and proven end to end, then torn down.
+A GuardDuty-shaped drill event naming a throwaway prod instance (t3.micro, IMDSv2,
+encrypted volume, no role) was sent from the security account.
+
+- The security-findings topic delivered it across accounts to the starter function in
+  forensics, and the execution started 7 seconds after the event.
+- The execution finished in about 4 minutes. The instance was moved onto the VPC's
+  `lz:quarantine` group and tagged `forensics:isolated=true`.
+- The volume snapshot was copied in prod and re-encrypted under the forensics account
+  key, and the manifest landed in the forensics evidence bucket. The security account
+  holds no evidence key.
+- Everything created for the drill (instance, both security groups, the proof snapshot,
+  the drill rule) was removed afterward, and the `incident/` and `observability/`
+  replans were empty.
+
+## Cutover notes
+
+- The old security-account runbook held three manifests from earlier drills. They were
+  archived locally before its bucket was emptied and destroyed.
+- Two forensic snapshot copies from 2026-12-06 remain in prod, encrypted under the old
+  security-account key. That key is scheduled for deletion, so they become unreadable
+  when its 7-day window ends unless the deletion is cancelled first.

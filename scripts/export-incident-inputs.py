@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Export landing zone inputs for the incident tooling to private variable files.
 
-forensics  -> aws-incident-forensics/terraform/lz/lz.tfvars.json (security account)
+forensics  -> aws-incident-forensics/terraform/lz/lz.tfvars.json (forensics account)
 responder  -> aws-incident-responder/terraform/lz/lz.tfvars.json (prod account)
 
 Values come from Terraform outputs of the incident/, observability/ and (for the
