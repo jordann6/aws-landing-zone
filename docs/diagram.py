@@ -12,7 +12,9 @@ the sections side by side or crash, so the responder carries its own ops-alarms 
 from pathlib import Path
 
 from diagrams import Cluster, Diagram, Edge
+from diagrams.aws.analytics import Athena, Glue
 from diagrams.aws.compute import EC2, EKS, EC2ContainerRegistry, EC2ImageBuilder, Fargate, Lambda
+from diagrams.aws.cost import Budgets, CostAndUsageReport, CostExplorer
 from diagrams.aws.database import RDS, Dynamodb
 from diagrams.aws.integration import SNS, SQS, StepFunctions
 from diagrams.aws.management import (
@@ -27,8 +29,8 @@ from diagrams.aws.management import (
     SystemsManager,
 )
 from diagrams.aws.ml import Bedrock
-from diagrams.aws.network import ElbApplicationLoadBalancer, Endpoint, InternetGateway, NATGateway, NetworkFirewall, Route53, TransitGateway, VPC
-from diagrams.aws.security import WAF, FirewallManager, Guardduty, IAMPermissions, IAMRole, SingleSignOn
+from diagrams.aws.network import APIGateway, ElbApplicationLoadBalancer, Endpoint, InternetGateway, NATGateway, NetworkFirewall, Route53, TransitGateway, VPC
+from diagrams.aws.security import WAF, Detective, FirewallManager, Guardduty, IAMPermissions, IAMRole, SecurityHub, SingleSignOn
 from diagrams.aws.storage import Backup, S3
 from diagrams.onprem.ci import GithubActions
 from diagrams.onprem.client import Users
@@ -55,16 +57,18 @@ with Diagram(
 
     with Cluster("RETAIN | organization, accounts and governance", graph_attr=RETAINED):
         with Cluster("Management account", graph_attr=RETAINED):
-            org = Organizations("Organization\n8 ACTIVE members\n6 OUs incl. Suspended\n(deny-all), Deployments")
-            controls = IAMPermissions("5 SCPs at the root\nOU SCPs + tag policy\nEC2 declarative policy\nRAM org sharing")
+            org = Organizations("Organization\n11 ACTIVE accounts\n11 OUs incl. Suspended\n(deny-all), PolicyStaging")
+            controls = IAMPermissions("5 SCPs at the root\nOU SCPs + tag policy\nEC2 declarative policy\nBackup policy, Prod OU\nRAM org sharing")
             stackset = CloudformationStack("Config recorder\nStackSet, auto-deploy\nto member OUs")
             identity = SingleSignOn("Identity Center\noptional")
             trail = Cloudtrail("Organization\ntrail, all\nmembers")
             ci_roles = IAMRole("gha-plan +\ngha-apply, one\nrole each in\nnetwork, prod,\nsecurity, log-archive")
             state = S3("Terraform state\nKMS / versioned\nprevent_destroy")
+            cur_export = CostAndUsageReport("CUR 2.0 data export\ndaily Parquet to the\nfinops account bucket")
             org >> Edge(label="member policy") >> controls
             org >> Edge(style="dotted") >> identity
             ci_roles >> Edge(label="state + S3 lockfile") >> state
+            org >> Edge(style="dotted") >> cur_export
 
         pipeline >> Edge(label="OIDC, immutable subject") >> ci_roles
 
@@ -72,11 +76,32 @@ with Diagram(
             guardduty = Guardduty("GuardDuty\ndelegated\nadmin")
             config = Config("AWS Config\nconformance\npack + org\naggregator")
             fms = FirewallManager("Firewall\nManager admin\npolicy in code\nflag off")
+            sechub = SecurityHub("Security Hub central\nconfiguration policy\nCIS 3.0 + FSBP, all\naccounts, aggregated")
+            detection = Detective("Macie, Detective,\nInspector, Access\nAnalyzer: delegated\nadmin, auto-enroll")
             findings = CloudwatchEventEventBased("Finding alerts\nEventBridge / SNS")
             guardduty >> Edge(style="dashed") >> findings
+            guardduty >> Edge(style="dashed") >> sechub
             scanner = Lambda("Secrets\nscanner, 90-day\nage alarms")
-            forensics = StepFunctions("Forensics runbook\nisolate, snapshot, revoke")
-            findings >> Edge(style="dashed", label="GuardDuty finding") >> forensics
+
+        with Cluster("Forensics account | evidence kept out of the accounts it investigates", graph_attr=RETAINED):
+            forensics = StepFunctions("Forensics runbook\nisolate, snapshot,\nrevoke credentials")
+            evidence = S3("Evidence bucket\nits own KMS key")
+            findings >> Edge(style="dashed", label="GuardDuty finding\none-way SNS subscribe") >> forensics
+            forensics >> evidence
+
+        with Cluster("Finops account | cost data and the dashboard", graph_attr=RETAINED):
+            cur_bucket = S3("CUR\nbucket")
+            athena = Athena("Athena\n10 GiB cutoff")
+            glue = Glue("Glue cur2\ntable")
+            costcat = CostExplorer("Cost\ncategory")
+            budgets = Budgets("Budgets +\nSandbox action")
+            dash_api = APIGateway("Dashboard API\nAWS_IAM")
+            dash_fn = Lambda("Dashboard ingester,\nanalyzer, api")
+            dash_table = Dynamodb("Dashboard data")
+            cur_export >> Edge(label="daily delivery") >> cur_bucket
+            cur_bucket >> glue >> athena
+            athena >> Edge(label="queries") >> dash_fn
+            dash_api >> dash_fn >> dash_table
 
         with Cluster("Log-archive account", graph_attr=RETAINED):
             bucket = S3("KMS-encrypted logs\nObject Lock")
@@ -120,10 +145,15 @@ with Diagram(
                 cpu >> Edge(label="EventBridge") >> remediate_fn
                 remediate_fn >> remediate_state
                 remediate_fn >> Edge(color=ALERT, label="notice / page once") >> remediate_topics
+                waste = Lambda("Waste finder\nweekly, report only\nno delete actions")
+                waste >> Edge(label="cost report") >> remediate_topics
+            with Cluster("backup/ | standard vault for the org backup policy", graph_attr=RETAINED):
+                org_vault = Backup("lz-org-backup vault\nVault Lock, 7 to 30\ndays, own KMS key")
             mirror = EC2ContainerRegistry("n8n image mirror\npinned by digest")
 
         other_accounts = OrganizationsAccount("Dev / test / sandbox\naccounts; no VPCs")
         scanner >> Edge(style="dashed", label="metadata-only\nscan roles, all members") >> other_accounts
+        budgets >> Edge(color=ALERT, style="dashed", label="over budget: attach\ndeny SCP to Sandbox") >> other_accounts
 
     with Cluster("TEMPORARY | destroy responder, delivery and compute first, then workload, network last", graph_attr=TEMPORARY):
         with Cluster("network/ | network account | us-east-1", graph_attr=TEMPORARY):

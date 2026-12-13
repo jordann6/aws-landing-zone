@@ -8,11 +8,13 @@ docs/diagram.py renders the full inventory (architecture.png).
 from pathlib import Path
 
 from diagrams import Cluster, Diagram, Edge
+from diagrams.aws.analytics import Athena
 from diagrams.aws.compute import EKS
 from diagrams.aws.database import RDS
-from diagrams.aws.management import Cloudtrail, Config, Organizations
+from diagrams.aws.management import Cloudtrail, Organizations
 from diagrams.aws.network import ElbApplicationLoadBalancer, InternetGateway, NATGateway, NetworkFirewall, TransitGateway
 from diagrams.aws.security import WAF, Guardduty
+from diagrams.aws.integration import StepFunctions
 from diagrams.aws.storage import S3
 from diagrams.onprem.ci import GithubActions
 from diagrams.onprem.client import Users
@@ -32,12 +34,14 @@ with Diagram(
 ):
     ci = GithubActions("Gated pipeline\nread-only plan on PR\nreviewed apply / destroy")
 
-    with Cluster("Retained | management, security, log-archive", graph_attr=RETAINED):
-        org = Organizations("Organization\n8 accounts, 6 OUs\nSCPs at the root")
+    with Cluster("Retained | management, security, forensics, finops, log-archive", graph_attr=RETAINED):
+        org = Organizations("Organization\n11 accounts, 11 OUs\nSCPs at the root\nConfig aggregator")
         trail = Cloudtrail("Org trail")
         logs = S3("Log archive\ntrail, Config\nWAF logs")
-        gd = Guardduty("GuardDuty\ndelegated admin")
-        cfg = Config("Config aggregator\nall 9 accounts")
+        gd = Guardduty("GuardDuty +\nSecurity Hub central\npolicy, CIS 3.0 + FSBP")
+        forensics = StepFunctions("Forensics account\nrunbook + evidence")
+        finops = Athena("Finops account\nCUR 2.0 + Athena, cost\ndashboard, budget action\nattaches a deny SCP")
+
 
     with Cluster("Temporary | prod account, no NAT or IGW", graph_attr=TEMPORARY):
         eks = EKS("Private EKS")
@@ -55,7 +59,8 @@ with Diagram(
     trail >> logs
     org - trail
     org - gd
-    org - cfg
+    gd >> Edge(label="one-way SNS") >> forensics
+    org - finops
     eks >> db
     eks >> Edge(color=EGRESS) >> tgw >> Edge(color=EGRESS) >> fw >> Edge(color=EGRESS) >> nat >> Edge(color=EGRESS) >> igw
     clients = Users("Internet clients")
