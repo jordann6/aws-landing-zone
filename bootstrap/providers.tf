@@ -139,3 +139,22 @@ provider "aws" {
     }
   }
 }
+
+provider "aws" {
+  alias  = "forensics"
+  region = var.region
+
+  assume_role {
+    role_arn = "arn:aws:iam::${local.member_accounts.forensics}:role/OrganizationAccountAccessRole"
+  }
+
+  default_tags {
+    tags = {
+      Project     = "aws-landing-zone"
+      Environment = "platform"
+      Owner       = "jordan"
+      ManagedBy   = "terraform"
+      CostCenter  = "cc-0001"
+    }
+  }
+}

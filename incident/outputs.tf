@@ -8,8 +8,8 @@ output "alarm_reader_role_arn" {
 }
 
 output "forensics_deploy_role_arn" {
-  description = "Role the forensics stack deploys through (security account)"
-  value       = "arn:aws:iam::${local.security_account_id}:role/OrganizationAccountAccessRole"
+  description = "Role the forensics stack deploys through (forensics account, ADR-0011)"
+  value       = "arn:aws:iam::${local.forensics_account_id}:role/OrganizationAccountAccessRole"
 }
 
 output "responder_deploy_role_arn" {

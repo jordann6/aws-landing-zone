@@ -64,6 +64,24 @@ resource "aws_sns_topic" "findings" {
 }
 
 data "aws_iam_policy_document" "findings_topic" {
+  # ADR-0011: the forensics runbook runs in the forensics account and subscribes
+  # its starter function here. Subscribe only, inside this organization.
+  statement {
+    sid       = "AllowForensicsSubscribe"
+    effect    = "Allow"
+    actions   = ["sns:Subscribe", "sns:Receive"]
+    resources = [aws_sns_topic.findings.arn]
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${local.acct.forensics_account_id}:root"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:PrincipalOrgID"
+      values   = [local.acct.organization_id]
+    }
+  }
+
   statement {
     sid       = "AllowFindingRulesPublish"
     effect    = "Allow"

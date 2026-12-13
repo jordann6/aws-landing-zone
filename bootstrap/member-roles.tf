@@ -20,6 +20,7 @@ locals {
     security    = data.terraform_remote_state.accounts.outputs.security_account_id
     log_archive = data.terraform_remote_state.accounts.outputs.log_archive_account_id
     finops      = data.terraform_remote_state.accounts.outputs.finops_account_id
+    forensics   = data.terraform_remote_state.accounts.outputs.forensics_account_id
   }
 }
 
@@ -58,6 +59,14 @@ module "log_archive_ci_roles" {
 module "finops_ci_roles" {
   source    = "./modules/member-ci-roles"
   providers = { aws = aws.finops }
+
+  plan_principal_arn  = aws_iam_role.gha_plan.arn
+  apply_principal_arn = aws_iam_role.gha_apply.arn
+}
+
+module "forensics_ci_roles" {
+  source    = "./modules/member-ci-roles"
+  providers = { aws = aws.forensics }
 
   plan_principal_arn  = aws_iam_role.gha_plan.arn
   apply_principal_arn = aws_iam_role.gha_apply.arn

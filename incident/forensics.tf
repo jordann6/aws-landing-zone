@@ -1,5 +1,5 @@
-# Forensics target roles in prod. The runbook runs in the security account (the
-# GuardDuty delegated admin, where findings land); every step that touches a
+# Forensics target roles in prod. The runbook runs in the forensics account (findings
+# still land in the security account, the GuardDuty delegated admin); every step that touches a
 # workload assumes its own role here. One role per step keeps the runbook's
 # per-function least privilege across the account boundary: the snapshot step
 # cannot revoke, the revoke step cannot touch EC2, and each role trusts exactly
@@ -8,11 +8,11 @@
 locals {
   forensics_role_path = "/forensics/"
 
-  # Evidence key in the security account, matched by alias so this root does not
+  # Evidence key in the forensics account (ADR-0011), matched by alias so this root does not
   # depend on the forensics stack's apply order. The key policy there is the real
   # fence: it grants only the encrypt step's target role.
   forensics_key_alias = "alias/${var.forensics_prefix}-evidence"
-  security_keys_arn   = "arn:aws:kms:${var.region}:${local.security_account_id}:key/*"
+  security_keys_arn   = "arn:aws:kms:${var.region}:${local.forensics_account_id}:key/*"
 
   region_condition = {
     test     = "StringEquals"
@@ -128,12 +128,12 @@ data "aws_iam_policy_document" "forensics_trust" {
     actions = ["sts:AssumeRole"]
     principals {
       type        = "AWS"
-      identifiers = ["arn:aws:iam::${local.security_account_id}:root"]
+      identifiers = ["arn:aws:iam::${local.forensics_account_id}:root"]
     }
     condition {
       test     = "ArnEquals"
       variable = "aws:PrincipalArn"
-      values   = ["arn:aws:iam::${local.security_account_id}:role/${var.forensics_prefix}-${each.key}"]
+      values   = ["arn:aws:iam::${local.forensics_account_id}:role/${var.forensics_prefix}-${each.key}"]
     }
     condition {
       test     = "StringEquals"
