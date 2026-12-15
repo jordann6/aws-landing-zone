@@ -26,6 +26,23 @@
           "aws:PrincipalArn": "arn:aws:iam::*:role/OrganizationAccountAccessRole"
         }
       }
+    },
+    {
+      "Sid": "AccountIamSettingsAreBreakGlassOnly",
+      "Effect": "Deny",
+      "Action": [
+        "iam:UpdateAccountPasswordPolicy",
+        "iam:DeleteAccountPasswordPolicy",
+        "iam:CreateAccountAlias",
+        "iam:DeleteAccountAlias",
+        "iam:SetSecurityTokenServicePreferences"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnNotLike": {
+          "aws:PrincipalArn": "arn:aws:iam::*:role/OrganizationAccountAccessRole"
+        }
+      }
     }
   ]
 }
