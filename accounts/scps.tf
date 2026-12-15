@@ -60,7 +60,7 @@ resource "aws_organizations_policy" "deny_all" {
 
 resource "aws_organizations_policy" "deny_disable_detective" {
   name        = "deny-disable-detective"
-  description = "Prevent disabling Config, GuardDuty, Security Hub, Access Analyzer, or tampering with CloudTrail"
+  description = "Prevent disabling Config, GuardDuty, Security Hub, Access Analyzer, tampering with CloudTrail, or modifying the platform CI and break-glass roles"
   type        = "SERVICE_CONTROL_POLICY"
   content     = file("${path.module}/policies/deny-disable-detective.json")
 }
@@ -95,6 +95,12 @@ resource "aws_organizations_policy_attachment" "root_deny_root_user" {
 # selfheal-recorder from 11/4), could otherwise never be removed, and AWS allows
 # only one recorder per account and region, so it blocked the org-standard
 # recorder. CI and Identity Center personas still cannot stop or delete Config.
+# Platform-role protection (S0, ADR-0014) is one more statement in this policy,
+# DenyModifyingPlatformRoles, for the same reason CloudTrail is: the root is at the
+# 5-SCP limit. It stops every member principal except OrganizationAccountAccessRole
+# and the Identity Center break-glass persona from changing or deleting the member
+# gha-plan, gha-apply and OrganizationAccountAccessRole roles. The management
+# account is outside every SCP and is covered by the IAM guard in bootstrap.
 resource "aws_organizations_policy_attachment" "root_deny_disable_detective" {
   policy_id = aws_organizations_policy.deny_disable_detective.id
   target_id = aws_organizations_organization.org.roots[0].id
