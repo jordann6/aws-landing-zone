@@ -36,6 +36,7 @@ resource "aws_organizations_organization" "org" {
     "SERVICE_CONTROL_POLICY",
     "TAG_POLICY",
     "DECLARATIVE_POLICY_EC2",
+    "S3_POLICY",
     "BACKUP_POLICY",
   ]
 
