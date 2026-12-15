@@ -104,10 +104,10 @@ Not met, in the order they are most worth closing, are the CloudTrail to CloudWa
 Logs integration (3.4) with the metric filters it unlocks (4.1 to 4.15), S3 data
 events on the trail (3.10, 3.11), the `terraform-user` key (1.12, 1.14), the
 security contact (1.2) and a support role (1.17). Partial controls are root MFA and
-key removal are manual (1.4 to 1.6), the Config recorders are scoped down for
+key removal, which are manual (1.4 to 1.6), the Config recorders are scoped down for
 cost (3.5), the admin persona is unbounded by design (1.16), and Access Analyzer
-has one known miss (1.20). The first two groups are cost or operator decisions
-and none of them is hidden by a suppressed finding.
+has one known miss (1.20). Most of these are cost or operator decisions, and none is hidden
+by a suppressed finding.
 
 ## Data tier and workload (Phase 5/6)
 
