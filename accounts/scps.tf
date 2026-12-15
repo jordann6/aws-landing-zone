@@ -46,7 +46,7 @@ resource "aws_organizations_policy" "require_s3_encryption" {
 
 resource "aws_organizations_policy" "deny_public_s3" {
   name        = "deny-public-s3"
-  description = "Prevent public S3 bucket ACLs and removal of account public access block"
+  description = "Prevent public S3 bucket ACLs, loosening of account public access block, and changes to account-level IAM settings"
   type        = "SERVICE_CONTROL_POLICY"
   content     = file("${path.module}/policies/deny-public-s3.json")
 }
@@ -110,6 +110,10 @@ resource "aws_organizations_policy_attachment" "root_deny_disable_detective" {
 # may change the account-level S3 public access block (so it can be set once per
 # account, never loosened by a workload or CI role). Root, not Prod only: a public
 # bucket in dev or sandbox leaks the same data.
+# The same policy carries AccountIamSettingsAreBreakGlassOnly (ADR-0015), covering the
+# account password policy, account alias and STS token preferences with the same single
+# exemption. It is a statement here and not a sixth SCP because the root is at the
+# ORG-4 limit.
 resource "aws_organizations_policy_attachment" "root_deny_public_s3" {
   policy_id = aws_organizations_policy.deny_public_s3.id
   target_id = aws_organizations_organization.org.roots[0].id
