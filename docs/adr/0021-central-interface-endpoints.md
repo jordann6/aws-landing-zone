@@ -71,8 +71,8 @@ the shared set saves its own set, for prod about $190 per month if it ran all da
   and drop that service from `workload_interface_endpoints` in the same change.
 - The change makes the hub endpoints depend on the Transit Gateway attachment for
   the return route, so the layer applies in the same order as today.
-- This also removes the blocker for the DNS exfiltration lab scenario, which needs
-  a resolver path that spokes share.
+- The DNS exfiltration lab scenario also waits on S1b and will need a resolver path
+  that spokes share, which the hosted zones begin to provide.
 - Rollback is `share_endpoint_dns = false`, which restores AWS private DNS in the
   hub and removes the zones, plus `use_central_endpoints = false` in the spoke.
 
