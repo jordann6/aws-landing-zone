@@ -208,11 +208,12 @@ the earlier layers, and by CI behind reviewer gates for the infra pipeline.
 | Secrets scanner | Cross-account scan of all members, positive control flagged, value reads explicitly denied | [secrets-lifecycle](docs/secrets-lifecycle.md) |
 | Incident tooling | Finding to forensics runbook, isolation drill with encrypted evidence, forced alarm to RDS failover in about 35 seconds; standing uptime alarm handled notify-only with an Amazon Nova Lite summary | [incident-response](docs/incident-response.md) |
 | Standing controls | Failing uptime check alarms; empty backup bucket alarms; heartbeat producer writes to the bucket; remediation dry run, reboot, cooldown, unmonitored skip and circuit breaker, plus real CPU load raising the alarm in dry run | [standing-controls](docs/standing-controls.md) |
+| Org backup | Organization backup policy on the Prod OU ran on its own two nights running into a Vault Lock vault; the newest recovery point restored to a new table and all 25 items matched. A manual StartBackupJob was denied for every caller and the cause was not found | [backup](backup/) |
 | Warm standby | us-west-2 replica on a multi-region key, DNS failover, automated promotion, 8/8 checks | [warm-standby-design](docs/warm-standby-design.md) |
 | Workloads on the prod VPC | Two EKS labs ran as private clusters in the prod VPC with every image from an ECR mirror and egress only through the hub firewall. The segmentation lab saw a non-allowlisted host dropped at the firewall. A real GuardDuty runtime finding from the self-healing lab reached the forensics runbook, which quarantined both affected nodes and copied encrypted snapshots | [k8s-self-healing-platform](https://github.com/jordann6/k8s-self-healing-platform), [eks-network-segmentation](https://github.com/jordann6/eks-network-segmentation) |
 
 Not proven, stated plainly: a real
-reboot following real CPU load (only dry run so far), restore of a real backup,
+reboot following real CPU load (only dry run so far),
 and a live listing of us-west-2 after the standby was
 destroyed (Terraform's destroy and empty state are the evidence). Designed and
 not built: hybrid connectivity ([ADR-0006](docs/adr/0006-hybrid-connectivity.md)),
