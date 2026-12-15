@@ -1,0 +1,66 @@
+{
+  "scenario": "F4 backup restore proof",
+  "verified_at_utc": "2026-12-15T19:50Z",
+  "account": "prod",
+  "how": "org backup policy lz_daily_tagged (Prod OU, Backup=daily) took the scheduled jobs on its own; newest recovery point restored to a new table by a manual restore job; every item compared",
+  "scheduled_backup_jobs": [
+    {
+      "id": "42DDEF32-6FFA-93C5-E741-D60B4F06BCF8",
+      "state": "COMPLETED",
+      "resource": "arn:aws:dynamodb:us-east-1:660360494975:table/f4-backup-proof",
+      "vault": "lz-org-backup",
+      "created": "2026-12-14T23:00:00-06:00",
+      "completed": "2026-12-14T23:21:55.974000-06:00"
+    },
+    {
+      "id": "128A0453-1BA9-00A9-349D-E54B1099BD45",
+      "state": "COMPLETED",
+      "resource": "arn:aws:dynamodb:us-east-1:660360494975:table/f4-backup-proof",
+      "vault": "lz-org-backup",
+      "created": "2026-12-13T23:00:00-06:00",
+      "completed": "2026-12-13T23:19:11.473000-06:00"
+    }
+  ],
+  "recovery_points": [
+    {
+      "arn": "arn:aws:backup:us-east-1:660360494975:recovery-point:677884e2-4304-4061-ba94-69b9f5b95cfe",
+      "status": "COMPLETED",
+      "created": "2026-12-14T23:00:00-06:00",
+      "delete_at": "2027-01-13T23:00:00-06:00"
+    },
+    {
+      "arn": "arn:aws:backup:us-east-1:660360494975:recovery-point:0d1f33d9-cac4-4446-8ea1-415a04c107cb",
+      "status": "COMPLETED",
+      "created": "2026-12-13T23:00:00-06:00",
+      "delete_at": "2027-01-12T23:00:00-06:00"
+    }
+  ],
+  "restore_job": {
+    "id": "24dfcfb8-5965-417b-992f-93b75c5a500e",
+    "status": "COMPLETED",
+    "recovery_point": "arn:aws:backup:us-east-1:660360494975:recovery-point:677884e2-4304-4061-ba94-69b9f5b95cfe",
+    "created": "2026-12-15T13:41:23.655000-06:00",
+    "completed": "2026-12-15T13:47:18.538000-06:00",
+    "resource": "arn:aws:dynamodb:us-east-1:660360494975:table/f4-backup-restore-proof"
+  },
+  "vault": {
+    "name": "lz-org-backup",
+    "locked": true,
+    "min_retention_days": 7,
+    "max_retention_days": 30,
+    "lock_date": "2026-12-15T23:02:36.540000-06:00",
+    "recovery_points": 2
+  },
+  "comparison": {
+    "source_table": "f4-backup-proof",
+    "restored_table": "f4-backup-restore-proof",
+    "source_items": 25,
+    "restored_items": 25,
+    "sets_identical": true
+  },
+  "notes": [
+    "Restored table ItemCount read 0 right after the restore; DynamoDB refreshes that counter about every 6 hours. The scan returned all items.",
+    "Manual StartBackupJob was denied for every caller during the proof and no cause was found; the scheduled org-policy jobs are the proof of backup.",
+    "Restored table deleted after the comparison; source table and recovery points kept."
+  ]
+}
