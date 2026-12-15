@@ -10,6 +10,7 @@ TF_STBY ?= standby
 TF_UP ?= uptime
 TF_BKV ?= backup-verify
 TF_REM ?= remediation
+TF_SESS ?= session-manager
 
 .PHONY: help
 help: ## Show this help
@@ -32,6 +33,7 @@ fmt: ## Terraform format check, all roots
 	terraform -chdir=$(TF_UP) fmt -check -recursive
 	terraform -chdir=$(TF_BKV) fmt -check -recursive
 	terraform -chdir=$(TF_REM) fmt -check -recursive
+	terraform -chdir=$(TF_SESS) fmt -check -recursive
 
 # Same SHA as guardrails_ref on the static tf-ci jobs in guardrails.yml.
 GUARDRAILS_REF ?= 9061506066bee3e831bd4204909171e2d78c6243
@@ -63,6 +65,7 @@ validate: ## Terraform validate, all roots
 	terraform -chdir=$(TF_UP) init -backend=false && terraform -chdir=$(TF_UP) validate
 	terraform -chdir=$(TF_BKV) init -backend=false && terraform -chdir=$(TF_BKV) validate
 	terraform -chdir=$(TF_REM) init -backend=false && terraform -chdir=$(TF_REM) validate
+	terraform -chdir=$(TF_SESS) init -backend=false && terraform -chdir=$(TF_SESS) validate
 
 .PHONY: diagram
 diagram: ## Regenerate docs/architecture.png
