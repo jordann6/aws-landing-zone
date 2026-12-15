@@ -1,8 +1,8 @@
 # AWS Landing Zone
 
-A Terraform AWS landing zone: an eight-account organization with guardrails
-attached at the root, centralized audit and detection with AWS Config recording
-in every account, a shared Transit Gateway that sends all workload egress
+A Terraform AWS landing zone: an eleven-account organization with guardrails
+attached at the root, centralized audit and detection (GuardDuty, Security Hub, Inspector,
+Macie, Access Analyzer) with AWS Config recording in every account, a shared Transit Gateway that sends all workload egress
 through Network Firewall, an internet-facing edge behind AWS WAF, and a private
 EKS and Multi-AZ PostgreSQL reference workload. Every root that changes the
 organization or the hourly stack applies through a reviewer-gated CI pipeline. It is one of three isolated landing zones (AWS,
@@ -69,6 +69,19 @@ and this org's rules (the account map, the four root SCPs, the region
 exemptions, the CloudTrail tamper statement) live in `policy/`. Relying on
 review was the rejected option, because review is what missed finding 7.
 [ADR-0008](docs/adr/0008-org-policy-gate.md).
+
+**Central configuration for Security Hub, and prevention beside detection.**
+Security Hub's auto-enable only reaches accounts created after it is switched on,
+so eight of ten existing accounts were never enrolled and the standards scored
+almost nothing. One CENTRAL policy on the root now owns CIS 3.0, CIS 1.4.0 and
+FSBP in every current and future account, at the price of a policy error
+reaching every account at once. Enrolling accounts one by one was the rejected
+option. Attacking the sandbox account then showed a public bucket was detected
+but not prevented, so an organization S3 policy turns on account-level Block
+Public Access everywhere and the SCP stays as a second layer.
+[ADR-0012](docs/adr/0012-securityhub-central-configuration.md),
+[ADR-0013](docs/adr/0013-org-s3-block-public-access.md),
+[S2 case study](docs/s2-security-services.md).
 
 **WAF at the edge, Network Firewall for egress.** Ingress is HTTP, so it is
 inspected at layer 7 by a WAF web ACL on the load balancer, with AWS's IP
@@ -170,6 +183,17 @@ organization.
     Karpenter with no credentials until it added its own `eks-auth` endpoint.
     That endpoint belongs in the workload root's list.
 
+13. **Security Hub covered two accounts, not ten.** The S1 setting enrolled only
+    accounts created after it was switched on. Central configuration fixed it, and
+    its first apply failed halfway on a missing `security_controls_configuration`
+    block (#78, #79).
+14. **No account had S3 Block Public Access.** The lab created a public bucket
+    policy in sandbox, and the root SCP only denied changing a setting nobody had
+    created. An organization S3 policy fixed it, which needed AWS provider 6.x
+    (ADR-0013). The lab also left two detection gaps open, a Macie finding that
+    never reached Security Hub and an Access Analyzer miss, both listed in the
+    [S2 case study](docs/s2-security-services.md#still-open).
+
 ## Status
 
 | Layer | State | Last run |
@@ -186,6 +210,8 @@ organization.
 | Standing controls (`uptime/`, `backup-verify/`, `remediation/`) | Retained; failure proofs passed, including the stale-backup alarm | 2026-10-17 |
 | Warm standby (us-west-2) | Proven, destroyed; a second hub was designed, not built | 2026-10-07 |
 | Workloads on the prod VPC (two EKS labs) | Proven, destroyed | 2026-12-06 |
+| Security services (GuardDuty, Security Hub central configuration, Inspector, Macie, Detective, Access Analyzer) | Retained; delegated to security with auto-enroll | 2026-12-13 |
+| Organization S3 Block Public Access | Retained; applied from `accounts/` | 2026-12-15 |
 
 Closeout records for each teardown are in [docs/completion.md](docs/completion.md).
 
@@ -210,6 +236,8 @@ the earlier layers, and by CI behind reviewer gates for the infra pipeline.
 | Standing controls | Failing uptime check alarms; empty backup bucket alarms; heartbeat producer writes to the bucket; remediation dry run, reboot, cooldown, unmonitored skip and circuit breaker, plus real CPU load raising the alarm in dry run | [standing-controls](docs/standing-controls.md) |
 | Org backup | Organization backup policy on the Prod OU ran on its own two nights running into a Vault Lock vault; the newest recovery point restored to a new table and all 25 items matched. A manual StartBackupJob was denied for every caller and the cause was not found | [backup](backup/) |
 | Warm standby | us-west-2 replica on a multi-region key, DNS failover, automated promotion, 8/8 checks | [warm-standby-design](docs/warm-standby-design.md) |
+| Security services | Seven lab scenarios run against the sandbox account and read from the security account. Leaked credentials reached GuardDuty in 1,319 s and a crypto DNS lookup in 247 s, an open SSH group reached Config in 138 s and Security Hub in 172 s, and an old ECR image reached Inspector in 186 s and Security Hub in 217 s with 20 findings. An unencrypted EBS volume was denied by SCP in 6 s. Macie found fake PII in 296 s but the finding never reached Security Hub, and Access Analyzer did not flag a role trusting an AWS-owned account | [S2 case study](docs/s2-security-services.md), [cloud-security-lab](https://github.com/jordann6/cloud-security-lab) |
+| Organization S3 Block Public Access | Applied through the gated `accounts/` root, and a public bucket policy in sandbox is now denied by BlockPublicPolicy. The lab's public bucket scenario has not been rerun yet | [ADR-0013](docs/adr/0013-org-s3-block-public-access.md) |
 | Workloads on the prod VPC | Two EKS labs ran as private clusters in the prod VPC with every image from an ECR mirror and egress only through the hub firewall. The segmentation lab saw a non-allowlisted host dropped at the firewall. A real GuardDuty runtime finding from the self-healing lab reached the forensics runbook, which quarantined both affected nodes and copied encrypted snapshots | [k8s-self-healing-platform](https://github.com/jordann6/k8s-self-healing-platform), [eks-network-segmentation](https://github.com/jordann6/eks-network-segmentation) |
 
 Not proven, stated plainly: a real
@@ -252,8 +280,9 @@ backup is disabled; the standby uses a cross-region RDS replica.
 ## Account and policy boundaries
 
 Six OUs sit under the root. Security, Infrastructure, Workloads and Sandbox hold
-eight member accounts: security, network, shared-services, log-archive, dev,
-test, prod and sandbox. Suspended carries a deny-all SCP and is where an account
+eight member accounts at first, security, network, shared-services, log-archive,
+dev, test, prod and sandbox. The finops and forensics accounts were vended later,
+which makes eleven accounts with the management account. Suspended carries a deny-all SCP and is where an account
 goes before it is closed. Deployments is for a CI/CD account, defined in the
 account map and off by default because the organization is one account short of
 its quota.
@@ -312,9 +341,10 @@ not part of the completed Phase C demo.
 | Control | Implementation |
 |---|---|
 | Audit | Organization CloudTrail and Config delivery to encrypted S3; GOVERNANCE-mode Object Lock and trail validation |
-| Detection | GuardDuty delegation; optional Security Hub CIS AWS Foundations 1.4.0 integration; AWS Config in every account through a StackSet, with an organization aggregator in the security account |
+| Detection | GuardDuty with S3, EKS audit, EBS malware, RDS and Lambda plans; Security Hub central configuration with CIS 3.0, CIS 1.4.0 and FSBP on the root; Inspector, Macie, Detective and an organization Access Analyzer, all delegated to the security account with auto-enroll; AWS Config in every account through a StackSet, with an organization aggregator in the security account. High and critical GuardDuty and Security Hub findings go to the `security-findings` SNS topic, which has an email subscription and starts the forensics runbook |
 | Edge | WAF web ACL on the ingress load balancer, logging every request to log-archive; Firewall Manager administered from the security account, its policy in code and off |
 | Identity | Optional IAM Identity Center personas, permission boundaries and short sessions |
+| Data exposure | Organization S3 policy turning on account-level Block Public Access in every account, with the `deny-public-s3` SCP as a second layer |
 | Encryption | Customer-managed KMS keys with rotation and scoped service policies |
 | Root use | Management password policy and EventBridge root-use alerting |
 | Cost | Monthly budget; optional Cost Anomaly Detection monitor |
@@ -519,6 +549,8 @@ own trust.
   inspected by the same firewall. [ADR-0006](docs/adr/0006-hybrid-connectivity.md).
 - **Firewall Manager on,** so every load balancer in Workloads and
   Infrastructure gets the baseline web ACL instead of one managed by hand.
+- **Scheduled detection tests.** Run the lab scenarios on a schedule, alert when a
+  time-to-detection regresses, and ticket any detection that returns `none`.
 - **A multi-AZ inspection path.** The demo firewall and NAT sit in one
   availability zone.
 - **Separate reviewers.** One maintainer approves every gate here.
@@ -535,6 +567,8 @@ own trust.
 - [Secrets lifecycle](docs/secrets-lifecycle.md): metadata-only scanner roles in every member account, ninety-day credential alarms and the live proof.
 - [Incident response](docs/incident-response.md): forensics runbook and responder in the org, the live proofs, the bugs they found and what is unproven.
 - [Warm standby](docs/warm-standby-design.md): the us-west-2 design and cost gate, with the live result and teardown lessons.
+- [S2 security services](docs/s2-security-services.md): GuardDuty, Security Hub, Inspector, Macie, Access Analyzer and Block Public Access, the lab attacks that tested them, what broke and what is still open.
+- [Security Hub central configuration](docs/adr/0012-securityhub-central-configuration.md) and [organization S3 Block Public Access](docs/adr/0013-org-s3-block-public-access.md): the two S2 decisions.
 - [Compute baseline](docs/compute-baseline.md): guardrails, golden AMI, patching, management instance and their proofs.
 - [CIS mapping](docs/cis-mapping.md): controls mapped to resources and policies, with scope limitations.
 - [Access model](docs/access-model.md): personas, account scope and permissions, and the external IdP federation design.
