@@ -46,7 +46,7 @@ Evaluable on recorded types (7). Expect real results.
 `restricted-ssh`, `restricted-common-ports`, `s3-bucket-level-public-access-prohibited`,
 `s3-bucket-logging-enabled`, `s3-bucket-public-read-prohibited`,
 `s3-bucket-public-write-prohibited`, `s3-bucket-versioning-enabled`.
-Likely NON_COMPLIANT in places: `s3-bucket-logging-enabled` (the log buckets skip access
+Likely NON_COMPLIANT in places, `s3-bucket-logging-enabled` (the log buckets skip access
 logging on purpose) and `s3-bucket-versioning-enabled` on any bucket without versioning.
 
 Change-triggered on a type that is not recorded (8). These report no resources in
