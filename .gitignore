@@ -49,3 +49,6 @@ remediation/*.zip
 
 # Shared policy checkout for make policy (pinned guardrails_ref)
 .guardrails-src/
+
+# Local proof evidence with account and recovery point IDs, never committed
+docs/evidence/
