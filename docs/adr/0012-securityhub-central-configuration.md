@@ -48,10 +48,10 @@ What happened when this was applied, and what was seen afterward.
   failed creating `lz-baseline` because `security_controls_configuration` must be
   defined when the service is enabled. PR #79 added the block with no controls
   disabled. The plan against live state was 2 add, 0 change, 0 destroy, and the
-  second apply went through.
-- **Standards kept on through the handover.** The `removed { destroy = false }`
-  blocks left the three per-account subscriptions out of state without
-  disabling them, so no score gap was introduced.
+  fix was merged.
+- **Standards kept on through the handover.** By design the
+  `removed { destroy = false }` blocks leave the three per-account subscriptions out of state without
+  disabling them.
 - **Sandbox now detects.** Before this change sandbox had no Config rules from
   the standards. In the lab, an open SSH security group in sandbox was flagged by
   Config 138 seconds after creation and reached Security Hub as control EC2.18
