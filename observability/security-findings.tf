@@ -138,12 +138,17 @@ resource "aws_cloudwatch_event_rule" "guardduty_high" {
 }
 
 # Security Hub re-imports GuardDuty findings, so GuardDuty is excluded here to
-# avoid paging twice for one event. Only new, active findings route.
+# avoid paging twice for one event. Security Hub's own control findings are
+# excluded too. They are compliance posture, not detections, and each periodic
+# re-check re-imports the same unchanged failing finding, so every cycle sent
+# another email (about 1,700 in 30 hours on 2026-12-15). Posture stays visible
+# in the console and the score. Inspector, Macie and other product findings
+# still route.
 resource "aws_cloudwatch_event_rule" "securityhub_high" {
   provider = aws.security
 
   name        = "securityhub-high-critical"
-  description = "Security Hub findings at HIGH or CRITICAL severity, excluding GuardDuty duplicates"
+  description = "Product findings at HIGH or CRITICAL severity from Security Hub, excluding GuardDuty duplicates and Security Hub control (posture) findings"
 
   event_pattern = jsonencode({
     source        = ["aws.securityhub"]
@@ -153,7 +158,7 @@ resource "aws_cloudwatch_event_rule" "securityhub_high" {
         Severity    = { Label = ["HIGH", "CRITICAL"] }
         Workflow    = { Status = ["NEW"] }
         RecordState = ["ACTIVE"]
-        ProductName = [{ "anything-but" = "GuardDuty" }]
+        ProductName = [{ "anything-but" = ["GuardDuty", "Security Hub"] }]
       }
     }
   })
