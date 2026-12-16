@@ -78,3 +78,9 @@ variable "enable_backup_policy" {
   type        = bool
   default     = true
 }
+
+variable "enable_health_org_view" {
+  description = "Turn on AWS Health organizational view (trusted access) and delegate it to the security account. The Health organizational view APIs need a Business or Enterprise support plan on the management account, so this stays false on a Basic plan (ADR-0025)."
+  type        = bool
+  default     = false
+}
