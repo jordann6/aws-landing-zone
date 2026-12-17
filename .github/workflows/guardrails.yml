@@ -127,6 +127,13 @@ jobs:
       guardrails_ref: 9061506066bee3e831bd4204909171e2d78c6243
       terraform_dir: remediation
 
+  # The session-manager/ root: Session Manager preferences with session logs to a KMS-encrypted bucket and log group in the prod account.
+  static_session_manager:
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@9061506066bee3e831bd4204909171e2d78c6243 # v1.12.0
+    with:
+      guardrails_ref: 9061506066bee3e831bd4204909171e2d78c6243
+      terraform_dir: session-manager
+
   # The backup/ root: the standard locked backup vault and role in the prod account
   # that the organization backup policy points at.
   static_backup:

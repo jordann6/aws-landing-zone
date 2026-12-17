@@ -24,3 +24,9 @@ variable "instance_type" {
   type        = string
   default     = "t3.micro"
 }
+
+variable "session_logging_policy_arn" {
+  description = "instance_policy_arn from the session-manager root. When set, the management role can write Session Manager logs. Null leaves sessions unlogged by that role, so deploy session-manager first."
+  type        = string
+  default     = null
+}
