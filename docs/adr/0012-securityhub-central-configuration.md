@@ -1,6 +1,6 @@
 # ADR-0012: Security Hub central configuration
 
-- **Status:** proposed (S1d)
+- **Status:** accepted (S1d, applied and proven)
 - **Date:** 2026-12-13
 
 ## Context
@@ -38,3 +38,36 @@ the standards create them on enrollment.
 
 Set the organization configuration back to LOCAL and delete the association. Accounts
 revert to self-managed and keep their current standards.
+
+## Proof
+
+What happened when this was applied, and what was seen afterward.
+
+- **First apply failed, then was fixed.** The first apply (PR #78) created the
+  finding aggregator and switched the organization configuration to CENTRAL, then
+  failed creating `lz-baseline` because `security_controls_configuration` must be
+  defined when the service is enabled. PR #79 added the block with no controls
+  disabled. The plan against live state was 2 add, 0 change, 0 destroy, and the
+  fix was merged.
+- **Standards kept on through the handover.** By design the
+  `removed { destroy = false }` blocks leave the three per-account subscriptions out of state without
+  disabling them.
+- **Sandbox now detects.** Before this change sandbox had no Config rules from
+  the standards. In the lab, an open SSH security group in sandbox was flagged by
+  Config 138 seconds after creation and reached Security Hub as control EC2.18
+  at 172 seconds. That scenario could not have passed before this ADR.
+- **Inspector findings arrive too.** An old Amazon Linux 2 image pushed to a
+  sandbox ECR repository produced an Inspector finding in 186 seconds and a
+  Security Hub finding in 217 seconds, 20 findings in total.
+- **Cost.** The S1 price read before this change was 3.48 dollars for Security
+  Hub over 30 days. The post-change figure has not been read yet, so the
+  Consequences estimate above is still a forecast.
+
+### Open observations
+
+- `list-members` in the security account does not list sandbox even though its
+  rules exist and its findings arrive. Harmless, but unexplained.
+- A Macie finding for fake PII reached Macie in the security account but no
+  Macie finding showed in Security Hub after about 30 minutes, though publishing
+  of classification findings is on. This is a separate path from the standards
+  and is under investigation.
