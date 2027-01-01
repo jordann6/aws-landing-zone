@@ -36,6 +36,24 @@ data "aws_iam_policy_document" "findings_key" {
       values   = ["arn:aws:sns:${var.region}:${local.security_account_id}:security-findings"]
     }
   }
+
+  # ADR-0024: the quota alarms in the prod account publish here, and CloudWatch
+  # needs use of the key to do it, for this topic only.
+  statement {
+    sid       = "AllowCloudWatchForFindingsTopic"
+    effect    = "Allow"
+    actions   = ["kms:GenerateDataKey*", "kms:Decrypt"]
+    resources = ["*"]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudwatch.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "kms:EncryptionContext:aws:sns:topicArn"
+      values   = ["arn:aws:sns:${var.region}:${local.security_account_id}:security-findings"]
+    }
+  }
 }
 
 resource "aws_kms_key" "findings" {
@@ -79,6 +97,28 @@ data "aws_iam_policy_document" "findings_topic" {
       test     = "StringEquals"
       variable = "aws:PrincipalOrgID"
       values   = [local.acct.organization_id]
+    }
+  }
+
+  # ADR-0024: quota alarms in the prod account publish here.
+  statement {
+    sid       = "AllowQuotaAlarmsPublish"
+    effect    = "Allow"
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.findings.arn]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudwatch.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.prod_account_id]
+    }
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values   = ["arn:aws:cloudwatch:${var.region}:${local.prod_account_id}:alarm:quota-*"]
     }
   }
 

@@ -87,3 +87,9 @@ variable "enable_forensics_drill" {
   type        = bool
   default     = false
 }
+
+variable "quota_alarm_threshold_percent" {
+  description = "Service quota utilization, in percent, above which the quota alarms notify (ADR-0024)"
+  type        = number
+  default     = 80
+}
