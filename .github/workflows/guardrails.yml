@@ -18,9 +18,9 @@ on:
 # has_changes report correctly (setup-terraform wrapper off). v1.9.0 adds
 # build_command, which lets the workload root build its rotation Lambda zip
 # before planning; tf-destroy is on it. The tf-plan and tf-apply calls are on
-# v1.14.0, which also checks the plan itself (PLAN-1 to PLAN-7) and reports the
+# v1.14.1, which also checks the plan itself (PLAN-1 to PLAN-7) and reports the
 # findings as warnings until enforce_plan_policy is set. The
-# static tf-ci jobs and the gate action are on v1.13.0, which carries the org and SCP policy gate (ORG-4/5,
+# static tf-ci jobs and the gate action are on v1.14.1 too, which carries the org and SCP policy gate (ORG-4/5,
 # SCP-1/2 shared, ORG-1..3 and SCP-3 in this repo's policy/). ttl-guard's
 # check-only destroy never plans and stays on v1.7.1.
 permissions:
@@ -28,9 +28,9 @@ permissions:
 
 jobs:
   static:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: terraform
       # No baseline: this repo's static gates are green as-is. Add one only if a
       # future change introduces findings that must be ratcheted down over time:
@@ -38,9 +38,9 @@ jobs:
 
   # The accounts/ root holds the persistent org, OUs, accounts, and SCPs.
   static_accounts:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: accounts
       # The SCP bodies are loaded with file(), so the HCL policy never sees them.
       # This runs SCP-1/SCP-2 (and this repo's SCP-3) over the JSON documents.
@@ -50,99 +50,99 @@ jobs:
 
   # The bootstrap/ root: CI OIDC roles and the dedicated state backend (ADR-0003).
   static_bootstrap:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: bootstrap
 
   # The network/ root is a separate root module (the timed inspection layer), so
   # it gets its own static gate.
   static_network:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: network
 
   # The workload/ root is the paved-road prod tier (data + EKS), also timed.
   static_workload:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: workload
 
   # The delivery/ root: release-guard's registries, deployment table and release
   # and workload identities. No hourly resources.
   static_delivery:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: delivery
 
   # The observability/ root: finding routing, the OAM monitoring account, and
   # the central alarms.
   static_observability:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: observability
 
   # The compute/ root: the hardened management instance from the golden AMI.
   static_compute:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: compute
 
   # The secrets/ root: metadata-only scan-target roles for the secrets scanner.
   static_secrets:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: secrets
 
   # The incident/ root: per-step forensics target roles in prod, the alarm
   # reader in shared-services, and the responder's private n8n repository.
   static_incident:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: incident
 
   # The uptime/ root: a 5-minute website check with metrics and alarms in the monitoring account.
   static_uptime:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: uptime
 
   # The backup-verify/ root: a versioned backup bucket and its daily freshness check.
   static_backup_verify:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: backup-verify
 
   # The remediation/ root: a tag-scoped, circuit-broken reboot Lambda in the prod account.
   static_remediation:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: remediation
 
   # The backup/ root: the standard locked backup vault and role in the prod account
   # that the organization backup policy points at.
   static_backup:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: backup
 
   # The finops/ root: CUR 2.0 export, its bucket in the finops account, and the
   # Athena/Glue query layer (ADR-0009). Provider ~> 6.71, unlike the other roots.
   static_finops:
-    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-ci.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
-      guardrails_ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
       terraform_dir: finops
 
   # The org policy gate proven against the real accounts/ root: Rego unit tests,
@@ -162,7 +162,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           repository: jordann6/platform-guardrails
-          ref: 90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+          ref: 71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
           path: .guardrails-src
           persist-credentials: false
       - name: Install conftest
@@ -287,13 +287,13 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@d00b4514d6968a77b11e1e30648b9065c424894f # v1.14.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: network
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       enable_infracost: false
-      guardrails_ref: d00b4514d6968a77b11e1e30648b9065c424894f
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
 
   plan_workload:
     needs: upstream
@@ -302,14 +302,14 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@d00b4514d6968a77b11e1e30648b9065c424894f # v1.14.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: workload
       build_command: ./rotation/build.sh
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       enable_infracost: false
-      guardrails_ref: d00b4514d6968a77b11e1e30648b9065c424894f
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
 
   plan_delivery:
     needs: upstream
@@ -318,13 +318,13 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@d00b4514d6968a77b11e1e30648b9065c424894f # v1.14.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: delivery
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       enable_infracost: false
-      guardrails_ref: d00b4514d6968a77b11e1e30648b9065c424894f
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
 
   # The persistent roots (ADR-0004 addendum). Neither depends on hourly state, so
   # both plan on every pull request. Their required variables come from the same
@@ -335,13 +335,13 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@d00b4514d6968a77b11e1e30648b9065c424894f # v1.14.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: accounts
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       enable_infracost: false
-      guardrails_ref: d00b4514d6968a77b11e1e30648b9065c424894f
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
     secrets:
       TF_VARS: ${{ secrets.ACCOUNTS_TFVARS }}
 
@@ -351,13 +351,13 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@d00b4514d6968a77b11e1e30648b9065c424894f # v1.14.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: finops
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       enable_infracost: false
-      guardrails_ref: d00b4514d6968a77b11e1e30648b9065c424894f
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
     secrets:
       TF_VARS: ${{ secrets.FINOPS_TFVARS }}
 
@@ -367,13 +367,13 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@d00b4514d6968a77b11e1e30648b9065c424894f # v1.14.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: terraform
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       enable_infracost: false
-      guardrails_ref: d00b4514d6968a77b11e1e30648b9065c424894f
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
     secrets:
       TF_VARS: ${{ secrets.GOVERNANCE_TFVARS }}
 
@@ -423,7 +423,7 @@ jobs:
           persist-credentials: false
       - name: The gate needs every other job
         run: scripts/gate-coverage.sh
-      - uses: jordann6/platform-guardrails/.github/actions/gate@90e950dbc92fec54a3f8d08f207c5464c3679e35 # v1.13.0
+      - uses: jordann6/platform-guardrails/.github/actions/gate@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
         if: ${{ !cancelled() }}
         with:
           needs: ${{ toJSON(needs) }}

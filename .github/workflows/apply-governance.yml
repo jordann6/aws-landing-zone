@@ -45,7 +45,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: jordann6/platform-guardrails/.github/workflows/tf-apply.yml@d00b4514d6968a77b11e1e30648b9065c424894f # v1.14.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-apply.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: accounts
       environment: org-apply
@@ -53,7 +53,7 @@ jobs:
       apply_role_arn: arn:aws:iam::692859913278:role/gha-apply
       aws_region: us-east-1
       skip_apply_when_unchanged: true
-      guardrails_ref: d00b4514d6968a77b11e1e30648b9065c424894f
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
     secrets:
       TF_VARS: ${{ secrets.ACCOUNTS_TFVARS }}
 
@@ -62,7 +62,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: jordann6/platform-guardrails/.github/workflows/tf-apply.yml@d00b4514d6968a77b11e1e30648b9065c424894f # v1.14.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-apply.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: terraform
       environment: org-apply
@@ -70,7 +70,7 @@ jobs:
       apply_role_arn: arn:aws:iam::692859913278:role/gha-apply
       aws_region: us-east-1
       skip_apply_when_unchanged: true
-      guardrails_ref: d00b4514d6968a77b11e1e30648b9065c424894f
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
     secrets:
       TF_VARS: ${{ secrets.GOVERNANCE_TFVARS }}
 
@@ -83,7 +83,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: jordann6/platform-guardrails/.github/workflows/tf-apply.yml@d00b4514d6968a77b11e1e30648b9065c424894f # v1.14.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-apply.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: finops
       environment: org-apply
@@ -91,7 +91,7 @@ jobs:
       apply_role_arn: arn:aws:iam::692859913278:role/gha-apply
       aws_region: us-east-1
       skip_apply_when_unchanged: true
-      guardrails_ref: d00b4514d6968a77b11e1e30648b9065c424894f
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
     secrets:
       TF_VARS: ${{ secrets.FINOPS_TFVARS }}
 
@@ -102,12 +102,12 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@d00b4514d6968a77b11e1e30648b9065c424894f # v1.14.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: accounts
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
-      guardrails_ref: d00b4514d6968a77b11e1e30648b9065c424894f
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
     secrets:
       TF_VARS: ${{ secrets.ACCOUNTS_TFVARS }}
 
@@ -117,12 +117,12 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@d00b4514d6968a77b11e1e30648b9065c424894f # v1.14.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: terraform
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
-      guardrails_ref: d00b4514d6968a77b11e1e30648b9065c424894f
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
     secrets:
       TF_VARS: ${{ secrets.GOVERNANCE_TFVARS }}
 
@@ -132,12 +132,12 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@d00b4514d6968a77b11e1e30648b9065c424894f # v1.14.0
+    uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: finops
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
-      guardrails_ref: d00b4514d6968a77b11e1e30648b9065c424894f
+      guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
     secrets:
       TF_VARS: ${{ secrets.FINOPS_TFVARS }}
 
