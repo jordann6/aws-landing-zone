@@ -60,3 +60,21 @@ variable "org_arn" {
   type        = string
   default     = null
 }
+
+variable "endpoint_services" {
+  description = "Interface endpoints shared with every spoke. The minimal set is Session Manager plus logs and secrets; ecr.api and ecr.dkr are opt-in because a spoke with no image pulls does not need them (ADR-0021 has the cost table)."
+  type        = list(string)
+  default     = ["ssm", "ssmmessages", "ec2messages", "logs", "secretsmanager"]
+}
+
+variable "endpoint_client_cidrs" {
+  description = "Spoke ranges allowed to reach the shared interface endpoints"
+  type        = list(string)
+  default     = ["10.3.0.0/16"]
+}
+
+variable "share_endpoint_dns" {
+  description = "Publish the endpoints as private hosted zones that spokes can associate with. false keeps the endpoints hub-only with AWS-managed private DNS."
+  type        = bool
+  default     = true
+}

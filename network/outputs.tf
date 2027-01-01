@@ -24,3 +24,12 @@ output "spoke_route_table_id" {
 output "inspection_route_table_id" {
   value = aws_ec2_transit_gateway_route_table.inspection.id
 }
+
+output "endpoint_zone_ids" {
+  description = "Private hosted zone id per shared endpoint, for spokes to associate"
+  value       = { for k, z in aws_route53_zone.endpoint : k => z.zone_id }
+}
+
+output "endpoint_security_group_id" {
+  value = aws_security_group.endpoints.id
+}
