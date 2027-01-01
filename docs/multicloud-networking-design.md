@@ -34,6 +34,8 @@ Hub-and-spoke with centralized egress inspection, per zone. Each zone's hub owns
 
 ## 4. Address plan (IPAM)
 
+On AWS the plan is enforced by VPC IPAM, see [ADR-0022](adr/0022-vpc-ipam.md) and `ipam/`.
+
 Because the zones are isolated, each cloud uses the **same** plan out of `10.0.0.0/8`. Identical addressing makes the parity explicit and simplifies review.
 
 | Tier | CIDR |

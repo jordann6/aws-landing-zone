@@ -28,6 +28,7 @@ on:
       - accounts/**
       - terraform/**
       - finops/**
+      - ipam/**
   workflow_dispatch:
 
 # Governance changes never interleave with each other. They use their own group,
@@ -94,6 +95,23 @@ jobs:
       guardrails_ref: 03d67c120c0c6cc3a98c51d983c0a17bd5946e6e
     secrets:
       TF_VARS: ${{ secrets.FINOPS_TFVARS }}
+
+  # ipam/ (ADR-0022): organization IPAM, pools and the RAM share. Reads accounts/
+  # outputs and needs the ipam.amazonaws.com trusted access applied there first.
+  ipam:
+    needs: governance
+    permissions:
+      contents: read
+      id-token: write
+    uses: jordann6/platform-guardrails/.github/workflows/tf-apply.yml@03d67c120c0c6cc3a98c51d983c0a17bd5946e6e # v1.11.0
+    with:
+      terraform_dir: ipam
+      environment: org-apply
+      plan_role_arn: arn:aws:iam::692859913278:role/gha-plan
+      apply_role_arn: arn:aws:iam::692859913278:role/gha-apply
+      aws_region: us-east-1
+      skip_apply_when_unchanged: true
+      guardrails_ref: 03d67c120c0c6cc3a98c51d983c0a17bd5946e6e
 
   # ---- Second plan: must be empty ----------------------------------------------
   replan_accounts:

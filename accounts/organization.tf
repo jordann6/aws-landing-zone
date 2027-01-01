@@ -30,6 +30,10 @@ resource "aws_organizations_organization" "org" {
     "malware-protection.guardduty.amazonaws.com",
     # F4: organization backup policies need trusted access for AWS Backup.
     "backup.amazonaws.com",
+    # S1b: VPC IPAM. The network account is the delegated administrator, set in
+    # ipam/. The EnableIpamOrganizationAdminAccount call would turn this on by
+    # itself, so it is listed here to keep that from reading as drift.
+    "ipam.amazonaws.com",
   ]
 
   enabled_policy_types = [
