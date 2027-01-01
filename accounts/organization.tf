@@ -38,6 +38,7 @@ resource "aws_organizations_organization" "org" {
     "DECLARATIVE_POLICY_EC2",
     "S3_POLICY",
     "BACKUP_POLICY",
+    "RESOURCE_CONTROL_POLICY",
   ]
 
   feature_set = "ALL"
