@@ -18,8 +18,9 @@ on:
 # has_changes report correctly (setup-terraform wrapper off). v1.9.0 adds
 # build_command, which lets the workload root build its rotation Lambda zip
 # before planning; tf-destroy is on it. The tf-plan and tf-apply calls are on
-# v1.14.1, which also checks the plan itself (PLAN-1 to PLAN-7) and reports the
-# findings as warnings until enforce_plan_policy is set. The
+# v1.14.1, which also checks the plan itself (PLAN-1 to PLAN-7) and blocks on a
+# finding where enforce_plan_policy is set. workload and delivery stay report-only
+# until a live session has run their plans through it. The
 # static tf-ci jobs and the gate action are on v1.14.1 too, which carries the org and SCP policy gate (ORG-4/5,
 # SCP-1/2 shared, ORG-1..3 and SCP-3 in this repo's policy/). ttl-guard's
 # check-only destroy never plans and stays on v1.7.1.
@@ -290,6 +291,7 @@ jobs:
     uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: network
+      enforce_plan_policy: true
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       enable_infracost: false
@@ -338,6 +340,7 @@ jobs:
     uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: accounts
+      enforce_plan_policy: true
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       enable_infracost: false
@@ -354,6 +357,7 @@ jobs:
     uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: finops
+      enforce_plan_policy: true
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       enable_infracost: false
@@ -370,6 +374,7 @@ jobs:
     uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: terraform
+      enforce_plan_policy: true
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       enable_infracost: false

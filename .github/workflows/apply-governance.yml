@@ -48,6 +48,7 @@ jobs:
     uses: jordann6/platform-guardrails/.github/workflows/tf-apply.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: accounts
+      enforce_plan_policy: true
       environment: org-apply
       plan_role_arn: arn:aws:iam::692859913278:role/gha-plan
       apply_role_arn: arn:aws:iam::692859913278:role/gha-apply
@@ -65,6 +66,7 @@ jobs:
     uses: jordann6/platform-guardrails/.github/workflows/tf-apply.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: terraform
+      enforce_plan_policy: true
       environment: org-apply
       plan_role_arn: arn:aws:iam::692859913278:role/gha-plan
       apply_role_arn: arn:aws:iam::692859913278:role/gha-apply
@@ -86,6 +88,7 @@ jobs:
     uses: jordann6/platform-guardrails/.github/workflows/tf-apply.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: finops
+      enforce_plan_policy: true
       environment: org-apply
       plan_role_arn: arn:aws:iam::692859913278:role/gha-plan
       apply_role_arn: arn:aws:iam::692859913278:role/gha-apply
@@ -105,6 +108,7 @@ jobs:
     uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: accounts
+      enforce_plan_policy: true
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
@@ -120,6 +124,7 @@ jobs:
     uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: terraform
+      enforce_plan_policy: true
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
@@ -135,6 +140,7 @@ jobs:
     uses: jordann6/platform-guardrails/.github/workflows/tf-plan.yml@71f8c745287c6c62a3a0921ed29090e524615b1c # v1.14.1
     with:
       terraform_dir: finops
+      enforce_plan_policy: true
       aws_role_arn: arn:aws:iam::692859913278:role/gha-plan
       aws_region: us-east-1
       guardrails_ref: 71f8c745287c6c62a3a0921ed29090e524615b1c
