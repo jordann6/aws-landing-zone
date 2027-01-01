@@ -1,5 +1,5 @@
 resource "aws_organizations_organization" "org" {
-  aws_service_access_principals = [
+  aws_service_access_principals = concat([
     "cloudtrail.amazonaws.com",
     "config.amazonaws.com",
     "config-multiaccountsetup.amazonaws.com",
@@ -30,7 +30,9 @@ resource "aws_organizations_organization" "org" {
     "malware-protection.guardduty.amazonaws.com",
     # F4: organization backup policies need trusted access for AWS Backup.
     "backup.amazonaws.com",
-  ]
+    # S1b: AWS Health organizational view. Off until the management account is on
+    # a Business or Enterprise support plan (ADR-0025).
+  ], var.enable_health_org_view ? ["health.amazonaws.com"] : [])
 
   enabled_policy_types = [
     "SERVICE_CONTROL_POLICY",

@@ -100,6 +100,7 @@ data "aws_iam_policy_document" "findings_topic" {
           aws_cloudwatch_event_rule.securityhub_high.arn,
         ],
         aws_cloudwatch_event_rule.forensics_drill[*].arn,
+        [for r in aws_cloudwatch_event_rule.health : r.arn],
       )
     }
   }
