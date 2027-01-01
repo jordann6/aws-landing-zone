@@ -30,6 +30,8 @@ resource "aws_organizations_organization" "org" {
     "malware-protection.guardduty.amazonaws.com",
     # F4: organization backup policies need trusted access for AWS Backup.
     "backup.amazonaws.com",
+    # S0: centralized root access (ADR-0018) needs IAM trusted access first.
+    "iam.amazonaws.com",
   ]
 
   enabled_policy_types = [
