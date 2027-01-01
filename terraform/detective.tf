@@ -81,10 +81,12 @@ resource "aws_securityhub_configuration_policy" "baseline" {
   configuration_policy {
     service_enabled = true
 
-    # Required whenever service_enabled is true. No controls are disabled, so every
-    # control of the three standards below is evaluated.
+    # Required whenever service_enabled is true. Config.1 is disabled because the
+    # org Config recorders are scoped to six resource types on purpose (cost), so
+    # the control can never pass and it pages as CRITICAL in every account. Every
+    # other control of the three standards below is evaluated.
     security_controls_configuration {
-      disabled_control_identifiers = []
+      disabled_control_identifiers = ["Config.1"]
     }
 
     enabled_standard_arns = [
