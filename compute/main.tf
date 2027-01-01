@@ -65,6 +65,14 @@ resource "aws_iam_role_policy_attachment" "management_ssm" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
+# Session Manager logging (ADR-0023). The preferences document names a bucket and
+# a log group, and the agent on this instance writes to them with this role.
+resource "aws_iam_role_policy_attachment" "management_session_logging" {
+  count      = var.enable_management_instance && var.session_logging_policy_arn != null ? 1 : 0
+  role       = aws_iam_role.management[0].name
+  policy_arn = var.session_logging_policy_arn
+}
+
 resource "aws_iam_instance_profile" "management" {
   count = var.enable_management_instance ? 1 : 0
   name  = "prod-${local.name}"
